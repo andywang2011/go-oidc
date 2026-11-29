@@ -9,6 +9,20 @@
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-29
+
+### Added
+
+- `provider` package: Provider port (AuthURL / Exchange / VerifyNative), Registry, RegistryRuntime with ConfigSource fingerprint cache.
+- Adapters: google, apple, microsoft, github, facebook, x, weibo, wechat, wecom, wechat_miniapp, alipay_miniapp.
+- `provider/oidcgeneric` and `provider/defaults` factory registry.
+- Miniapp adapters take narrow ports (no dependency on go-wechat / go-alipay).
+- Default provider Doer uses a 10s timeout (not http.DefaultClient).
+
+### Changed
+
+- Core OIDC Client API unchanged.
+
 ## [0.2.0] - 2026-11-07
 
 ### Breaking

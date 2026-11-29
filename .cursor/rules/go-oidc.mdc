@@ -1,0 +1,14 @@
+---
+description: go-oidc 库修改约定（OIDC 授权码+PKCE，校验语义是安全契约）
+globs:
+  - "go-oidc/**/*"
+---
+
+# go-oidc
+
+事实源 [CLAUDE.md](../../CLAUDE.md)；通用规范 [docs/GO_LIBS.md](../../../docs/GO_LIBS.md)。
+
+- 入口：`NewClient` / preset `NewGoogle|NewOkta|NewMicrosoft|NewApple` / `NewAppleClientSecretGenerator`。
+- 安全契约：JWKS 验签 + iss/aud/exp/nonce、PKCE S256 默认——弱化即漏洞，变更走 major + 人工评审。
+- HTTP doer 注入（httptest）；无 viper/env/Fatal/单例；不映射业务错误码。
+- 新代码用本库，不用已废弃 go-okta；提醒打 tag；不碰应用侧 go.mod。

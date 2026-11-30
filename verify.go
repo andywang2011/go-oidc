@@ -6,9 +6,13 @@ import (
 	"crypto/subtle"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/golang-jwt/jwt/v5"
 )
+
+// idTokenLeeway is the clock-skew window for exp/nbf/iat validation.
+const idTokenLeeway = 60 * time.Second
 
 type idTokenClaims struct {
 	jwt.RegisteredClaims
@@ -43,7 +47,11 @@ func verifyIDToken(ctx context.Context, lookup keyLookup, clientID, expectedIssu
 
 	token, err := jwt.ParseWithClaims(raw, &idTokenClaims{}, func(t *jwt.Token) (interface{}, error) {
 		return pub, nil
-	}, jwt.WithValidMethods([]string{"RS256", "RS384", "RS512", "ES256", "ES384", "ES512"}))
+	},
+		jwt.WithValidMethods([]string{"RS256", "RS384", "RS512", "ES256", "ES384", "ES512"}),
+		jwt.WithExpirationRequired(),
+		jwt.WithLeeway(idTokenLeeway),
+	)
 	if err != nil {
 		return nil, fmt.Errorf("oidc: verify id token: %w", err)
 	}

@@ -214,6 +214,47 @@ func TestVerifyIDTokenExpired(t *testing.T) {
 	}
 }
 
+func TestVerifyIDTokenRequiresExp(t *testing.T) {
+	env := newTestOIDCEnv(t)
+	defer env.close()
+	client := env.newClient(t, nil)
+
+	claims := idTokenClaims{
+		RegisteredClaims: jwt.RegisteredClaims{
+			Issuer:   env.issuer,
+			Subject:  "user-1",
+			Audience: jwt.ClaimStrings{env.clientID},
+			IssuedAt: jwt.NewNumericDate(time.Now()),
+			// ExpiresAt intentionally omitted — WithExpirationRequired must reject.
+		},
+		Nonce: "nonce-abc",
+	}
+	token := jwt.NewWithClaims(jwt.SigningMethodRS256, claims)
+	token.Header["kid"] = env.kid
+	raw, err := token.SignedString(env.rsaKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.VerifyIDToken(context.Background(), raw, "nonce-abc"); err == nil {
+		t.Fatal("expected missing exp to fail")
+	}
+}
+
+func TestVerifyIDTokenLeewayAllowsSlightlyExpired(t *testing.T) {
+	env := newTestOIDCEnv(t)
+	defer env.close()
+	client := env.newClient(t, nil)
+
+	// Expired 30s ago — within 60s leeway.
+	raw, err := env.signIDToken("user-1", "nonce-abc", time.Now().Add(-30*time.Second))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := client.VerifyIDToken(context.Background(), raw, "nonce-abc"); err != nil {
+		t.Fatalf("expected leeway to accept: %v", err)
+	}
+}
+
 func TestExchangeUsesClientSecretProvider(t *testing.T) {
 	env := newTestOIDCEnv(t)
 	defer env.close()

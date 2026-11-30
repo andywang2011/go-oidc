@@ -3,6 +3,14 @@
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-11-30
+
+
+### Security
+
+- ID token verification now requires `exp` (`jwt.WithExpirationRequired`) and applies a 60s leeway (`jwt.WithLeeway`) for clock skew.
+
+
 ## [0.3.0] - 2026-11-29
 
 ### Added

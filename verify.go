@@ -1,9 +1,11 @@
 package oidc
 
 import (
+	"bytes"
 	"context"
 	"crypto"
 	"crypto/subtle"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"time"
@@ -16,11 +18,44 @@ const idTokenLeeway = 60 * time.Second
 
 type idTokenClaims struct {
 	jwt.RegisteredClaims
-	Email         string `json:"email"`
-	Name          string `json:"name"`
-	Picture       string `json:"picture"`
-	EmailVerified bool   `json:"email_verified"`
-	Nonce         string `json:"nonce"`
+	Email         string        `json:"email"`
+	Name          string        `json:"name"`
+	Picture       string        `json:"picture"`
+	EmailVerified emailVerified `json:"email_verified"`
+	Nonce         string        `json:"nonce"`
+}
+
+// emailVerified accepts a JSON bool or the strings "true" and "false".
+// Sign in with Apple has issued email_verified as a string.
+type emailVerified bool
+
+func (e *emailVerified) UnmarshalJSON(b []byte) error {
+	b = bytes.TrimSpace(b)
+	if len(b) == 0 || bytes.Equal(b, []byte("null")) {
+		*e = false
+		return nil
+	}
+	if b[0] == '"' {
+		var s string
+		if err := json.Unmarshal(b, &s); err != nil {
+			return fmt.Errorf("oidc: email_verified: %w", err)
+		}
+		switch s {
+		case "true":
+			*e = true
+		case "false":
+			*e = false
+		default:
+			return fmt.Errorf("oidc: email_verified string %q", s)
+		}
+		return nil
+	}
+	var v bool
+	if err := json.Unmarshal(b, &v); err != nil {
+		return fmt.Errorf("oidc: email_verified: %w", err)
+	}
+	*e = emailVerified(v)
+	return nil
 }
 
 // keyLookup resolves the verification key for a token kid.
@@ -82,7 +117,7 @@ func verifyIDToken(ctx context.Context, lookup keyLookup, clientID, expectedIssu
 		Email:         claims.Email,
 		Name:          claims.Name,
 		Picture:       claims.Picture,
-		EmailVerified: claims.EmailVerified,
+		EmailVerified: bool(claims.EmailVerified),
 	}, nil
 }
 

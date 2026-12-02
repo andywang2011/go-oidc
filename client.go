@@ -40,11 +40,8 @@ func (c *oidcClient) loadDiscovery(ctx context.Context) (*openIDConfiguration, e
 	if err != nil {
 		return nil, err
 	}
-	if c.cfg.Issuer != "" {
-		expected := normalizeIssuer(c.cfg.Issuer)
-		if normalizeIssuer(doc.Issuer) != expected {
-			return nil, fmt.Errorf("oidc: discovery issuer mismatch")
-		}
+	if c.cfg.Issuer != "" && !discoveryIssuerOK(c.cfg.Issuer, doc.Issuer) {
+		return nil, fmt.Errorf("oidc: discovery issuer mismatch")
 	}
 	c.discovery = doc
 	return doc, nil

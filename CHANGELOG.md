@@ -7,6 +7,7 @@
 
 - WeChat, WeCom, and Facebook app secrets are sent in the POST body, not the query string. Provider HTTP errors keep only the host and status code; `url.Error` no longer includes the request URL. `errors.Is` still matches the underlying context error.
 - ID token `email_verified` accepts a JSON bool and the strings `"true"` and `"false"` (Sign in with Apple). Any other value is rejected.
+- Microsoft `common`, `organizations`, and `consumers` presets accept a discovery issuer of `https://login.microsoftonline.com/{tenantid}/v2.0`. ID tokens are checked against `tid` and are not accepted when `iss` is the literal alias. A specific tenant still requires an exact issuer match.
 
 ## [0.3.1] - 2026-11-30
 

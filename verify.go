@@ -23,6 +23,7 @@ type idTokenClaims struct {
 	Picture       string        `json:"picture"`
 	EmailVerified emailVerified `json:"email_verified"`
 	Nonce         string        `json:"nonce"`
+	Tid           string        `json:"tid"`
 }
 
 // emailVerified accepts a JSON bool or the strings "true" and "false".
@@ -99,7 +100,7 @@ func verifyIDToken(ctx context.Context, lookup keyLookup, clientID, expectedIssu
 		return nil, fmt.Errorf("oidc: unexpected claims type")
 	}
 
-	if expectedIssuer != "" && claims.Issuer != expectedIssuer {
+	if !tokenIssuerOK(expectedIssuer, claims) {
 		return nil, fmt.Errorf("oidc: issuer mismatch")
 	}
 	if !audienceContains(claims.Audience, clientID) {
@@ -132,4 +133,54 @@ func audienceContains(aud jwt.ClaimStrings, clientID string) bool {
 
 func normalizeIssuer(issuer string) string {
 	return strings.TrimRight(strings.TrimSpace(issuer), "/")
+}
+
+const microsoftIssuerPrefix = "https://login.microsoftonline.com/"
+
+// microsoftTenantTemplate is the issuer Entra publishes for the
+// common, organizations, and consumers metadata documents.
+const microsoftTenantTemplate = "https://login.microsoftonline.com/{tenantid}/v2.0"
+
+func microsoftAlias(issuer string) (string, bool) {
+	issuer = normalizeIssuer(issuer)
+	if !strings.HasPrefix(issuer, microsoftIssuerPrefix) || !strings.HasSuffix(issuer, "/v2.0") {
+		return "", false
+	}
+	tenant := strings.TrimSuffix(strings.TrimPrefix(issuer, microsoftIssuerPrefix), "/v2.0")
+	switch tenant {
+	case "common", "organizations", "consumers":
+		return tenant, true
+	default:
+		return "", false
+	}
+}
+
+func discoveryIssuerOK(configured, discovered string) bool {
+	configured = normalizeIssuer(configured)
+	discovered = normalizeIssuer(discovered)
+	if configured == discovered {
+		return true
+	}
+	if _, ok := microsoftAlias(configured); ok {
+		return discovered == microsoftTenantTemplate
+	}
+	return false
+}
+
+func tokenIssuerOK(expected string, claims *idTokenClaims) bool {
+	expected = normalizeIssuer(expected)
+	got := normalizeIssuer(claims.Issuer)
+	alias, multi := microsoftAlias(expected)
+	if !multi {
+		return expected == "" || got == expected
+	}
+	tid := strings.TrimSpace(claims.Tid)
+	if tid == "" || strings.EqualFold(tid, alias) || strings.ContainsAny(tid, "/?#{}\\") {
+		return false
+	}
+	switch strings.ToLower(tid) {
+	case "common", "organizations", "consumers":
+		return false
+	}
+	return got == microsoftIssuerPrefix+tid+"/v2.0"
 }

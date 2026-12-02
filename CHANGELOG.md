@@ -3,6 +3,10 @@
 
 ## [Unreleased]
 
+### Security
+
+- WeChat, WeCom, and Facebook app secrets are sent in the POST body, not the query string. Provider HTTP errors keep only the host and status code; `url.Error` no longer includes the request URL. `errors.Is` still matches the underlying context error.
+
 ## [0.3.1] - 2026-11-30
 
 

@@ -7,7 +7,6 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"testing"
-
 )
 
 // newFacebookTestProvider spins up a fake Graph API. tokenValid toggles whether
@@ -16,7 +15,11 @@ func newFacebookTestProvider(t *testing.T, tokenValid bool) *facebookProvider {
 	t.Helper()
 	mux := http.NewServeMux()
 	mux.HandleFunc("/v19.0/oauth/access_token", func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Query().Get("code") != "code-1" {
+		if err := r.ParseForm(); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		if r.Form.Get("code") != "code-1" {
 			http.Error(w, "bad code", http.StatusBadRequest)
 			return
 		}

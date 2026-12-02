@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/url"
 	"strconv"
-
 )
 
 // NameWeCom is the registry key for WeCom CorpApp QR login.
@@ -48,16 +47,15 @@ func (p *wecomProvider) AuthURL(_ context.Context, ap AuthParams) (string, error
 }
 
 func (p *wecomProvider) Exchange(ctx context.Context, code string, _ ExchangeParams) (*Profile, error) {
-	tokURL := wecomTokenEndpoint + "?" + url.Values{
-		"corpid":     {p.cfg.CorpID},
-		"corpsecret": {p.cfg.Secret},
-	}.Encode()
+	tokenForm := url.Values{}
+	tokenForm.Set("corpid", p.cfg.CorpID)
+	tokenForm.Set("corpsecret", p.cfg.Secret)
 	var tok struct {
 		AccessToken string `json:"access_token"`
 		ErrCode     int    `json:"errcode"`
 		ErrMsg      string `json:"errmsg"`
 	}
-	if _, err := getJSON(ctx, p.doer, tokURL, "", &tok); err != nil {
+	if _, err := postFormJSON(ctx, p.doer, wecomTokenEndpoint, tokenForm, nil, &tok); err != nil {
 		return nil, err
 	}
 	if tok.ErrCode != 0 || tok.AccessToken == "" {

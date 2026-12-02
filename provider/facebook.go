@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net/url"
-
 )
 
 const (
@@ -69,16 +68,16 @@ func (p *facebookProvider) Exchange(ctx context.Context, code string, ep Exchang
 	if redirect == "" {
 		redirect = p.cfg.Callback
 	}
-	tokenURL := fmt.Sprintf("%s/%s/oauth/access_token?%s", p.graphBase, p.graphVer, url.Values{
-		"client_id":     {p.cfg.AppID},
-		"client_secret": {p.cfg.AppSecret},
-		"redirect_uri":  {redirect},
-		"code":          {code},
-	}.Encode())
+	tokenURL := fmt.Sprintf("%s/%s/oauth/access_token", p.graphBase, p.graphVer)
+	tokenForm := url.Values{}
+	tokenForm.Set("client_id", p.cfg.AppID)
+	tokenForm.Set("client_secret", p.cfg.AppSecret)
+	tokenForm.Set("redirect_uri", redirect)
+	tokenForm.Set("code", code)
 	var tok struct {
 		AccessToken string `json:"access_token"`
 	}
-	if _, err := getJSON(ctx, p.doer, tokenURL, "", &tok); err != nil {
+	if _, err := postFormJSON(ctx, p.doer, tokenURL, tokenForm, nil, &tok); err != nil {
 		return nil, err
 	}
 	if tok.AccessToken == "" {
@@ -138,10 +137,10 @@ func (p *facebookProvider) verifyAndProfile(ctx context.Context, accessToken str
 
 // debugToken verifies the access token belongs to this app and is valid.
 func (p *facebookProvider) debugToken(ctx context.Context, accessToken string) error {
-	dbgURL := fmt.Sprintf("%s/debug_token?%s", p.graphBase, url.Values{
-		"input_token":  {accessToken},
-		"access_token": {p.cfg.AppID + "|" + p.cfg.AppSecret},
-	}.Encode())
+	dbgURL := fmt.Sprintf("%s/debug_token", p.graphBase)
+	dbgForm := url.Values{}
+	dbgForm.Set("input_token", accessToken)
+	dbgForm.Set("access_token", p.cfg.AppID+"|"+p.cfg.AppSecret)
 	var dbg struct {
 		Data struct {
 			AppID   string `json:"app_id"`
@@ -149,7 +148,7 @@ func (p *facebookProvider) debugToken(ctx context.Context, accessToken string) e
 			UserID  string `json:"user_id"`
 		} `json:"data"`
 	}
-	if _, err := getJSON(ctx, p.doer, dbgURL, "", &dbg); err != nil {
+	if _, err := postFormJSON(ctx, p.doer, dbgURL, dbgForm, nil, &dbg); err != nil {
 		return err
 	}
 	if !dbg.Data.IsValid {

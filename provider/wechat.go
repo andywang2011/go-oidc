@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net/url"
-
 )
 
 // NameWeChat is the registry key for the WeChat provider.
@@ -76,12 +75,11 @@ func (p *wechatProvider) VerifyNative(ctx context.Context, in NativeInput) (*Pro
 }
 
 func (p *wechatProvider) resolve(ctx context.Context, code string) (*Profile, error) {
-	tokenURL := p.tokenEndpoint + "?" + url.Values{
-		"appid":      {p.cfg.AppID},
-		"secret":     {p.cfg.AppSecret},
-		"code":       {code},
-		"grant_type": {"authorization_code"},
-	}.Encode()
+	tokenForm := url.Values{}
+	tokenForm.Set("appid", p.cfg.AppID)
+	tokenForm.Set("secret", p.cfg.AppSecret)
+	tokenForm.Set("code", code)
+	tokenForm.Set("grant_type", "authorization_code")
 
 	var tok struct {
 		AccessToken string `json:"access_token"`
@@ -91,7 +89,7 @@ func (p *wechatProvider) resolve(ctx context.Context, code string) (*Profile, er
 		ErrCode     int    `json:"errcode"`
 		ErrMsg      string `json:"errmsg"`
 	}
-	if _, err := getJSON(ctx, p.doer, tokenURL, "", &tok); err != nil {
+	if _, err := postFormJSON(ctx, p.doer, p.tokenEndpoint, tokenForm, nil, &tok); err != nil {
 		return nil, err
 	}
 	if tok.ErrCode != 0 {

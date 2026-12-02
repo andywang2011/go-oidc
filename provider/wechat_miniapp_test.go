@@ -36,8 +36,11 @@ func TestWeChatMiniAppVerifyNative(t *testing.T) {
 	if prof.ProviderFamily != FamilyWeChat || prof.Provider != NameWeChatMiniApp {
 		t.Fatalf("meta: %+v", prof)
 	}
-	if prof.Raw["session_key"] != "sk-1" {
-		t.Fatalf("session_key: %v", prof.Raw["session_key"])
+	if prof.Credentials == nil || prof.Credentials.SessionKey != "sk-1" {
+		t.Fatalf("session_key: %+v", prof.Credentials)
+	}
+	if _, ok := prof.Raw["session_key"]; ok {
+		t.Fatalf("session_key leaked into Profile.Raw: %+v", prof.Raw)
 	}
 }
 

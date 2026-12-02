@@ -47,15 +47,19 @@ func (p *wechatMiniAppProvider) VerifyNative(ctx context.Context, in NativeInput
 	if openid == "" {
 		return nil, ErrNotImplemented
 	}
+	var creds *ProfileCredentials
+	if sessionKey != "" {
+		creds = &ProfileCredentials{SessionKey: sessionKey}
+	}
 	return &Profile{
 		Provider:       NameWeChatMiniApp,
 		ProviderFamily: FamilyWeChat,
 		Subject:        openid,
 		LinkKey:        unionid,
 		Raw: map[string]any{
-			"openid":      openid,
-			"unionid":     unionid,
-			"session_key": sessionKey,
+			"openid":  openid,
+			"unionid": unionid,
 		},
+		Credentials: creds,
 	}, nil
 }

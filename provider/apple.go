@@ -259,8 +259,9 @@ func (p *appleProvider) profile(claims *oidc.Claims, userJSON, refreshToken stri
 		"email_verified": verified,
 		"name":           name,
 	}
+	var creds *ProfileCredentials
 	if refreshToken != "" {
-		raw["apple_refresh_token"] = refreshToken
+		creds = &ProfileCredentials{RefreshToken: refreshToken}
 	}
 	return &Profile{
 		Provider:       NameApple,
@@ -270,6 +271,7 @@ func (p *appleProvider) profile(claims *oidc.Claims, userJSON, refreshToken stri
 		EmailVerified:  verified,
 		Nickname:       name,
 		Raw:            raw,
+		Credentials:    creds,
 	}
 }
 

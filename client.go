@@ -23,10 +23,20 @@ func NewClient(cfg Config) (Client, error) {
 	if err := cfg.Validate(); err != nil {
 		return nil, err
 	}
+	jwks := newJWKSCache(cfg.JWKSCacheTTL, nil)
+	if cfg.JWKSMinRefreshInterval != 0 {
+		jwks.minRefresh = cfg.JWKSMinRefreshInterval
+	}
+	if cfg.JWKSMaxStale != 0 {
+		jwks.maxStale = cfg.JWKSMaxStale
+	}
+	if cfg.OnJWKSRefreshError != nil {
+		jwks.onError = cfg.OnJWKSRefreshError
+	}
 	return &oidcClient{
 		cfg:        cfg,
 		httpClient: resolveHTTPClient(cfg.HTTPClient),
-		jwks:       newJWKSCache(cfg.JWKSCacheTTL, nil),
+		jwks:       jwks,
 	}, nil
 }
 

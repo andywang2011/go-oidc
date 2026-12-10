@@ -3,8 +3,14 @@
 
 ## [Unreleased]
 
+### Added
+
+- `Config.JWKSMinRefreshInterval` (default 30s), `Config.JWKSMaxStale` (default 1h) and `Config.OnJWKSRefreshError`.
+
 ### Security
 
+- JWKS refreshes are single-flight and no longer hold the cache lock during the HTTP request. After a refresh that does not yield the requested `kid`, further unknown `kid`s are rejected without a fetch for `JWKSMinRefreshInterval`, so forged ID tokens cannot flood the identity provider. **Behaviour change:** a key rotated in during that window is rejected until it ends.
+- **Behaviour change:** when a refresh fails, cached keys stay usable for up to `JWKSMaxStale` past their TTL (previously every login failed). Set it to a negative value to keep rejecting expired keys.
 - WeChat, WeCom, and Facebook app secrets are sent in the POST body, not the query string. Provider HTTP errors keep only the host and status code; `url.Error` no longer includes the request URL. `errors.Is` still matches the underlying context error.
 - ID token `email_verified` accepts a JSON bool and the strings `"true"` and `"false"` (Sign in with Apple). Any other value is rejected.
 - Microsoft `common`, `organizations`, and `consumers` presets accept a discovery issuer of `https://login.microsoftonline.com/{tenantid}/v2.0`. ID tokens are checked against `tid` and are not accepted when `iss` is the literal alias. A specific tenant still requires an exact issuer match.

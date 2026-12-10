@@ -10,6 +10,14 @@ import (
 // DefaultJWKSCacheTTL is how long fetched JWKS keys are cached.
 const DefaultJWKSCacheTTL = time.Hour
 
+// DefaultJWKSMinRefreshInterval is the default cooldown between refreshes forced
+// by unknown key IDs, and between retries while the JWKS endpoint is failing.
+const DefaultJWKSMinRefreshInterval = 30 * time.Second
+
+// DefaultJWKSMaxStale is how long past their TTL cached keys stay usable by
+// default when they cannot be refreshed.
+const DefaultJWKSMaxStale = time.Hour
+
 // ErrNonceRequired is returned when the expected nonce is empty or absent from the ID token.
 var ErrNonceRequired = errors.New("oidc: nonce is required")
 
@@ -51,6 +59,18 @@ type Config struct {
 	ClientSecretProvider ClientSecretProvider
 	// JWKSCacheTTL controls how long JWKS keys are cached; zero uses DefaultJWKSCacheTTL.
 	JWKSCacheTTL time.Duration
+	// JWKSMinRefreshInterval is the cooldown after a refresh that did not yield
+	// the requested kid (or failed); zero uses DefaultJWKSMinRefreshInterval and
+	// a negative value disables the cooldown. A newly rotated key can be rejected
+	// for up to this long.
+	JWKSMinRefreshInterval time.Duration
+	// JWKSMaxStale is how long expired keys remain usable while refreshing fails;
+	// zero uses DefaultJWKSMaxStale and a negative value rejects expired keys.
+	JWKSMaxStale time.Duration
+	// OnJWKSRefreshError is called for every failed JWKS refresh; servingStale
+	// reports that expired keys are being used. It must not block. When nil the
+	// failure is logged with slog at warn level.
+	OnJWKSRefreshError func(ctx context.Context, err error, servingStale bool)
 	// DiscoveryURL overrides the well-known configuration URL (for httptest).
 	DiscoveryURL string
 }

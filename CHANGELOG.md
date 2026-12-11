@@ -5,6 +5,7 @@
 
 ### Added
 
+- `NewKeySet` / `KeySet.Key`: cached JWKS key lookup for resource servers.
 - `Config.JWKSMinRefreshInterval` (default 30s), `Config.JWKSMaxStale` (default 1h) and `Config.OnJWKSRefreshError`.
 
 ### Security

@@ -30,13 +30,21 @@ type AppleNotificationVerifier interface {
 }
 
 func (p *appleProvider) VerifyNotification(ctx context.Context, payload string) (*AppleEvent, error) {
-	lastErr := errors.New("provider: no apple verifier")
+	verifiers := make([]oidc.PayloadVerifier, 0, len(p.verifiers))
 	for _, v := range p.verifiers {
-		pv, ok := v.(oidc.PayloadVerifier)
-		if !ok {
-			continue
+		if pv, ok := v.(oidc.PayloadVerifier); ok {
+			verifiers = append(verifiers, pv)
 		}
-		claims, err := pv.VerifySignedPayload(ctx, payload)
+	}
+	return VerifyAppleNotification(ctx, verifiers, payload)
+}
+
+// VerifyAppleNotification verifies payload against each verifier (one per
+// audience) and decodes the event.
+func VerifyAppleNotification(ctx context.Context, verifiers []oidc.PayloadVerifier, payload string) (*AppleEvent, error) {
+	lastErr := errors.New("provider: no apple verifier")
+	for _, v := range verifiers {
+		claims, err := v.VerifySignedPayload(ctx, payload)
 		if err != nil {
 			lastErr = err
 			continue

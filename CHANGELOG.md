@@ -3,6 +3,8 @@
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-11
+
 ### Added
 
 - `PayloadVerifier` and `provider.AppleNotificationVerifier` verify Sign in with Apple server-to-server notifications (P2 B88).

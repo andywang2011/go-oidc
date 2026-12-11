@@ -5,6 +5,10 @@
 
 ### Added
 
+- `PayloadVerifier` and `provider.AppleNotificationVerifier` verify Sign in with Apple server-to-server notifications (P2 B88).
+
+### Added
+
 - `NewKeySet` / `KeySet.Key`: cached JWKS key lookup for resource servers.
 - `Config.JWKSMinRefreshInterval` (default 30s), `Config.JWKSMaxStale` (default 1h) and `Config.OnJWKSRefreshError`.
 

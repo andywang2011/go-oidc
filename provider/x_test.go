@@ -7,7 +7,6 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"testing"
-
 )
 
 func newXTestProvider(t *testing.T) *xProvider {

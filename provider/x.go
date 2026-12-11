@@ -5,7 +5,6 @@ import (
 	"encoding/base64"
 	"net/http"
 	"net/url"
-
 )
 
 // NameX is the registry key for the X (Twitter) provider. It doubles as a

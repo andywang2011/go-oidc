@@ -4,7 +4,6 @@ import (
 	"context"
 	"net/url"
 	"strconv"
-
 )
 
 // NameWeibo is the registry key for the Weibo provider.

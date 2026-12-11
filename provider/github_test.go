@@ -7,7 +7,6 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"testing"
-
 )
 
 func newGitHubTestProvider(t *testing.T) (*githubProvider, *httptest.Server) {

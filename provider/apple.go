@@ -50,7 +50,6 @@ type appleSecretProvider interface {
 //   - private-relay email detection (EmailVerified=false to force explicit merge);
 //   - native authorization_code exchange that captures the Apple refresh_token;
 //   - refresh-token revocation via the AppleRevoker interface.
-//
 type appleProvider struct {
 	web            appleWebClient
 	verifiers      []appleIDVerifier

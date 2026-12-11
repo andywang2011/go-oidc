@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
-
 )
 
 func newWeiboTestProvider(t *testing.T) *weiboProvider {

@@ -4,7 +4,6 @@ import (
 	"context"
 	"net/url"
 	"strconv"
-
 )
 
 // NameGitHub is the registry key for the GitHub provider.

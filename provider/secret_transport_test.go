@@ -85,7 +85,19 @@ func TestWeChatTransportErrorOmitsAppSecret(t *testing.T) {
 	}
 }
 
-func TestWeChatPostsAppSecret(t *testing.T) {
+// WeChat and WeCom document these token calls as GET with the secret in the
+// query; errors and logs must not carry the URL (asserted above and below).
+func assertSecretInGETQuery(t *testing.T, req capturedRequest, param, secret string) {
+	t.Helper()
+	if req.method != http.MethodGet || req.body != "" {
+		t.Fatalf("token call must be a GET without a body, got %s %q", req.method, req.body)
+	}
+	if !strings.Contains(req.rawURL, param+"="+secret) {
+		t.Fatalf("%s missing from the query: %s", param, req.rawURL)
+	}
+}
+
+func TestWeChatSendsAppSecretAsDocumented(t *testing.T) {
 	d := &captureDoer{}
 	p := &wechatProvider{
 		cfg:              WeChatConfig{Enabled: true, AppID: "wx1", AppSecret: socialAppSecret, Callback: "https://app/cb"},
@@ -100,10 +112,10 @@ func TestWeChatPostsAppSecret(t *testing.T) {
 	if len(d.reqs) == 0 {
 		t.Fatal("no requests")
 	}
-	assertSecretNotInURL(t, d.reqs[0], socialAppSecret)
+	assertSecretInGETQuery(t, d.reqs[0], "secret", socialAppSecret)
 }
 
-func TestWeComPostsCorpSecret(t *testing.T) {
+func TestWeComSendsCorpSecretAsDocumented(t *testing.T) {
 	d := &captureDoer{}
 	p := &wecomProvider{cfg: WeComConfig{Enabled: true, CorpID: "corp", AgentID: "1", Secret: socialAppSecret, Callback: "https://app/cb"}, doer: d}
 	if _, err := p.Exchange(context.Background(), "code-1", ExchangeParams{}); err != nil {
@@ -112,7 +124,7 @@ func TestWeComPostsCorpSecret(t *testing.T) {
 	if len(d.reqs) == 0 {
 		t.Fatal("no requests")
 	}
-	assertSecretNotInURL(t, d.reqs[0], socialAppSecret)
+	assertSecretInGETQuery(t, d.reqs[0], "corpsecret", socialAppSecret)
 }
 
 func TestFacebookPostsAppSecret(t *testing.T) {

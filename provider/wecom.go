@@ -55,7 +55,8 @@ func (p *wecomProvider) Exchange(ctx context.Context, code string, _ ExchangePar
 		ErrCode     int    `json:"errcode"`
 		ErrMsg      string `json:"errmsg"`
 	}
-	if _, err := postFormJSON(ctx, p.doer, wecomTokenEndpoint, tokenForm, nil, &tok); err != nil {
+	// WeCom documents gettoken as GET; transport errors are redacted by getJSON.
+	if _, err := getJSON(ctx, p.doer, wecomTokenEndpoint+"?"+tokenForm.Encode(), "", &tok); err != nil {
 		return nil, err
 	}
 	if tok.ErrCode != 0 || tok.AccessToken == "" {

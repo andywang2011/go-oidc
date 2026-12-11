@@ -89,7 +89,8 @@ func (p *wechatProvider) resolve(ctx context.Context, code string) (*Profile, er
 		ErrCode     int    `json:"errcode"`
 		ErrMsg      string `json:"errmsg"`
 	}
-	if _, err := postFormJSON(ctx, p.doer, p.tokenEndpoint, tokenForm, nil, &tok); err != nil {
+	// WeChat documents this call as GET; transport errors are redacted by getJSON.
+	if _, err := getJSON(ctx, p.doer, p.tokenEndpoint+"?"+tokenForm.Encode(), "", &tok); err != nil {
 		return nil, err
 	}
 	if tok.ErrCode != 0 {

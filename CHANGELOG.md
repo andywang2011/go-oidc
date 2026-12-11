@@ -9,6 +9,7 @@
 
 ### Security
 
+- Microsoft multi-tenant issuers accept a token only when `tid` is a GUID.
 - Minimum Go version is now 1.27.4 (GO-2026-6859, `net/http` `MaxBytesReader` crash).
 - JWKS refreshes are single-flight and no longer hold the cache lock during the HTTP request. After a refresh that does not yield the requested `kid`, further unknown `kid`s are rejected without a fetch for `JWKSMinRefreshInterval`, so forged ID tokens cannot flood the identity provider. **Behaviour change:** a key rotated in during that window is rejected until it ends.
 - **Behaviour change:** when a refresh fails, cached keys stay usable for up to `JWKSMaxStale` past their TTL (previously every login failed). Set it to a negative value to keep rejecting expired keys.

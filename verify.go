@@ -7,6 +7,7 @@ import (
 	"crypto/subtle"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"strings"
 	"time"
 
@@ -135,6 +136,9 @@ func normalizeIssuer(issuer string) string {
 	return strings.TrimRight(strings.TrimSpace(issuer), "/")
 }
 
+// guidPattern is the shape of an Entra tenant id.
+var guidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+
 const microsoftIssuerPrefix = "https://login.microsoftonline.com/"
 
 // microsoftTenantTemplate is the issuer Entra publishes for the
@@ -170,16 +174,12 @@ func discoveryIssuerOK(configured, discovered string) bool {
 func tokenIssuerOK(expected string, claims *idTokenClaims) bool {
 	expected = normalizeIssuer(expected)
 	got := normalizeIssuer(claims.Issuer)
-	alias, multi := microsoftAlias(expected)
+	_, multi := microsoftAlias(expected)
 	if !multi {
 		return expected == "" || got == expected
 	}
-	tid := strings.TrimSpace(claims.Tid)
-	if tid == "" || strings.EqualFold(tid, alias) || strings.ContainsAny(tid, "/?#{}\\") {
-		return false
-	}
-	switch strings.ToLower(tid) {
-	case "common", "organizations", "consumers":
+	tid := claims.Tid
+	if !guidPattern.MatchString(tid) {
 		return false
 	}
 	return got == microsoftIssuerPrefix+tid+"/v2.0"

@@ -2,7 +2,6 @@ package provider
 
 import (
 	"testing"
-
 )
 
 func TestNewGoogleDisabled(t *testing.T) {

@@ -108,6 +108,28 @@ type Profile struct {
 	Nickname string
 	// Avatar is a profile picture URL when available.
 	Avatar string
-	// Raw holds the decoded provider payload for auditing / debugging.
+	// Raw holds non-secret decoded provider claims for auditing / debugging.
+	// Provider secrets (such as session_key or refresh tokens) are placed in
+	// Credentials instead and must never be added to Raw.
 	Raw map[string]any
+	// Credentials holds sensitive provider-issued credentials excluded from Raw
+	// and JSON marshaling so callers can persist them encrypted.
+	Credentials *ProfileCredentials `json:"-"`
 }
+
+// ProfileCredentials carries sensitive provider-issued credentials (such as a
+// mini-program session_key or an Apple refresh_token) in a dedicated side
+// channel separate from Profile.Raw. All fields are tagged `json:"-"` and
+// masked when formatted so secrets do not leak into serialized profiles or logs.
+type ProfileCredentials struct {
+	// SessionKey is the mini-program session_key returned by jscode2session.
+	SessionKey string `json:"-"`
+	// RefreshToken is the provider refresh token (e.g. Apple revocation token).
+	RefreshToken string `json:"-"`
+}
+
+// String masks sensitive credentials when formatted with %s or %v.
+func (c ProfileCredentials) String() string { return "[REDACTED]" }
+
+// GoString masks sensitive credentials when formatted with %#v.
+func (c ProfileCredentials) GoString() string { return "ProfileCredentials{[REDACTED]}" }

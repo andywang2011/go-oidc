@@ -148,8 +148,11 @@ func TestAppleNativeCodeCapturesRefreshToken(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if rt, _ := prof.Raw["apple_refresh_token"].(string); rt != "apple-rt" {
-		t.Fatalf("refresh token: %v", prof.Raw["apple_refresh_token"])
+	if prof.Credentials == nil || prof.Credentials.RefreshToken != "apple-rt" {
+		t.Fatalf("refresh token: %+v", prof.Credentials)
+	}
+	if _, ok := prof.Raw["apple_refresh_token"]; ok {
+		t.Fatalf("apple_refresh_token leaked into Profile.Raw: %+v", prof.Raw)
 	}
 }
 

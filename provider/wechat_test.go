@@ -7,7 +7,6 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
-
 )
 
 func newWeChatTestProvider(t *testing.T) *wechatProvider {

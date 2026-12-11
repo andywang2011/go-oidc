@@ -50,7 +50,6 @@ type appleSecretProvider interface {
 //   - private-relay email detection (EmailVerified=false to force explicit merge);
 //   - native authorization_code exchange that captures the Apple refresh_token;
 //   - refresh-token revocation via the AppleRevoker interface.
-//
 type appleProvider struct {
 	web            appleWebClient
 	verifiers      []appleIDVerifier
@@ -259,8 +258,9 @@ func (p *appleProvider) profile(claims *oidc.Claims, userJSON, refreshToken stri
 		"email_verified": verified,
 		"name":           name,
 	}
+	var creds *ProfileCredentials
 	if refreshToken != "" {
-		raw["apple_refresh_token"] = refreshToken
+		creds = &ProfileCredentials{RefreshToken: refreshToken}
 	}
 	return &Profile{
 		Provider:       NameApple,
@@ -270,6 +270,7 @@ func (p *appleProvider) profile(claims *oidc.Claims, userJSON, refreshToken stri
 		EmailVerified:  verified,
 		Nickname:       name,
 		Raw:            raw,
+		Credentials:    creds,
 	}
 }
 

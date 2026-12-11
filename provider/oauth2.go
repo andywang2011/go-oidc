@@ -3,6 +3,7 @@ package provider
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -18,15 +19,15 @@ const maxBodyBytes = 1 << 20
 func httpJSON(doer Doer, req *http.Request, out any) (map[string]any, error) {
 	resp, err := resolveDoer(doer).Do(req)
 	if err != nil {
-		return nil, err
+		return nil, redactTransportError(err)
 	}
 	defer resp.Body.Close()
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxBodyBytes))
 	if err != nil {
-		return nil, err
+		return nil, redactTransportError(err)
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, fmt.Errorf("provider: http status %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
+		return nil, fmt.Errorf("provider: http status %d host %s", resp.StatusCode, req.URL.Host)
 	}
 	raw := map[string]any{}
 	_ = json.Unmarshal(body, &raw)
@@ -65,4 +66,18 @@ func postFormJSON(ctx context.Context, doer Doer, rawURL string, form url.Values
 		}
 	}
 	return httpJSON(doer, req, out)
+}
+
+// redactTransportError drops url.Error.URL so an app secret in the query cannot
+// leave the process through logs. The host and the underlying error remain.
+func redactTransportError(err error) error {
+	var uerr *url.Error
+	if !errors.As(err, &uerr) {
+		return err
+	}
+	host := ""
+	if u, perr := url.Parse(uerr.URL); perr == nil {
+		host = u.Host
+	}
+	return fmt.Errorf("provider: %s %s: %w", uerr.Op, host, uerr.Err)
 }

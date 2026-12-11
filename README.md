@@ -5,7 +5,7 @@ OpenID Connect authorization-code client with PKCE, discovery, JWKS verification
 ## Install
 
 ```bash
-go get github.com/andywang2011/go-oidc@v0.1.0
+go get github.com/andywang2011/go-oidc@latest
 ```
 
 ## Quick start

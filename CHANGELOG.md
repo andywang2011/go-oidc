@@ -3,6 +3,27 @@
 
 ## [Unreleased]
 
+### Added
+
+- `PayloadVerifier` and `provider.AppleNotificationVerifier` verify Sign in with Apple server-to-server notifications (P2 B88).
+
+### Added
+
+- `NewKeySet` / `KeySet.Key`: cached JWKS key lookup for resource servers.
+- `Config.JWKSMinRefreshInterval` (default 30s), `Config.JWKSMaxStale` (default 1h) and `Config.OnJWKSRefreshError`.
+
+### Security
+
+- Discovery is single-flight and runs without holding the client lock; a failure is cached with exponential backoff (1s to 30s).
+- Microsoft multi-tenant issuers accept a token only when `tid` is a GUID.
+- Minimum Go version is now 1.27.4 (GO-2026-6859, `net/http` `MaxBytesReader` crash).
+- JWKS refreshes are single-flight and no longer hold the cache lock during the HTTP request. After a refresh that does not yield the requested `kid`, further unknown `kid`s are rejected without a fetch for `JWKSMinRefreshInterval`, so forged ID tokens cannot flood the identity provider. **Behaviour change:** a key rotated in during that window is rejected until it ends.
+- **Behaviour change:** when a refresh fails, cached keys stay usable for up to `JWKSMaxStale` past their TTL (previously every login failed). Set it to a negative value to keep rejecting expired keys.
+- The Facebook app secret is sent in the POST body, not the query string. WeChat and WeCom token calls stay GET as their documentation requires (not verified against the live platforms), so the secret is in the query: keep outbound proxy access logs protected. Provider HTTP errors keep only the host and status code; `url.Error` no longer includes the request URL. `errors.Is` still matches the underlying context error.
+- ID token `email_verified` accepts a JSON bool and the strings `"true"` and `"false"` (Sign in with Apple). Any other value is rejected.
+- Microsoft `common`, `organizations`, and `consumers` presets accept a discovery issuer of `https://login.microsoftonline.com/{tenantid}/v2.0`. ID tokens are checked against `tid` and are not accepted when `iss` is the literal alias. A specific tenant still requires an exact issuer match.
+- **Breaking (provider):** WeChat mini-program `session_key` and Apple `refresh_token` are no longer placed in `Profile.Raw` (`"session_key"` / `"apple_refresh_token"`). Callers must read `Profile.Credentials.SessionKey` and `Profile.Credentials.RefreshToken` (`ProfileCredentials` is tagged `json:"-"` and redacted in `String`/`GoString` formatting).
+
 ## [0.3.1] - 2026-11-30
 
 

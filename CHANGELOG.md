@@ -9,6 +9,7 @@
 
 ### Security
 
+- Discovery is single-flight and runs without holding the client lock; a failure is cached with exponential backoff (1s to 30s).
 - Microsoft multi-tenant issuers accept a token only when `tid` is a GUID.
 - Minimum Go version is now 1.27.4 (GO-2026-6859, `net/http` `MaxBytesReader` crash).
 - JWKS refreshes are single-flight and no longer hold the cache lock during the HTTP request. After a refresh that does not yield the requested `kid`, further unknown `kid`s are rejected without a fetch for `JWKSMinRefreshInterval`, so forged ID tokens cannot flood the identity provider. **Behaviour change:** a key rotated in during that window is rejected until it ends.

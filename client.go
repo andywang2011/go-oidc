@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"strings"
 	"sync"
+	"time"
 )
 
 type oidcClient struct {
@@ -16,7 +17,19 @@ type oidcClient struct {
 	mu        sync.Mutex
 	discovery *openIDConfiguration
 	jwks      *jwksCache
+	// inflight is closed when the running discovery request finishes.
+	inflight chan struct{}
+	// failed requests are remembered until retryAt so an outage is not hammered.
+	lastErr error
+	backoff time.Duration
+	retryAt time.Time
 }
+
+const (
+	discoveryTimeout    = 10 * time.Second
+	discoveryMinBackoff = time.Second
+	discoveryMaxBackoff = 30 * time.Second
+)
 
 // NewClient creates an OIDC client from Config after validation.
 func NewClient(cfg Config) (Client, error) {
@@ -40,21 +53,64 @@ func NewClient(cfg Config) (Client, error) {
 	}, nil
 }
 
+// loadDiscovery returns the cached document. Concurrent callers share one
+// request, made without holding the lock; each caller still honours its own ctx.
 func (c *oidcClient) loadDiscovery(ctx context.Context) (*openIDConfiguration, error) {
+	for {
+		c.mu.Lock()
+		if c.discovery != nil {
+			doc := c.discovery
+			c.mu.Unlock()
+			return doc, nil
+		}
+		if c.inflight == nil {
+			if c.lastErr != nil && time.Now().Before(c.retryAt) {
+				err := c.lastErr
+				c.mu.Unlock()
+				return nil, err
+			}
+			c.inflight = make(chan struct{})
+			// One caller giving up must not fail the request for the others.
+			go c.fetch(context.WithoutCancel(ctx), c.inflight)
+		}
+		wait := c.inflight
+		c.mu.Unlock()
+		select {
+		case <-wait:
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+		c.mu.Lock()
+		doc, err := c.discovery, c.lastErr
+		c.mu.Unlock()
+		if doc != nil {
+			return doc, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+}
+
+func (c *oidcClient) fetch(ctx context.Context, done chan struct{}) {
+	ctx, cancel := context.WithTimeout(ctx, discoveryTimeout)
+	defer cancel()
+	doc, err := fetchDiscovery(ctx, c.httpClient, c.cfg.discoveryEndpoint())
+	if err == nil && c.cfg.Issuer != "" && !discoveryIssuerOK(c.cfg.Issuer, doc.Issuer) {
+		err = fmt.Errorf("oidc: discovery issuer mismatch")
+	}
+
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.discovery != nil {
-		return c.discovery, nil
-	}
-	doc, err := fetchDiscovery(ctx, c.httpClient, c.cfg.discoveryEndpoint())
+	defer close(done)
+	c.inflight = nil
 	if err != nil {
-		return nil, err
+		c.lastErr = err
+		c.backoff = min(max(c.backoff*2, discoveryMinBackoff), discoveryMaxBackoff)
+		c.retryAt = time.Now().Add(c.backoff)
+		return
 	}
-	if c.cfg.Issuer != "" && !discoveryIssuerOK(c.cfg.Issuer, doc.Issuer) {
-		return nil, fmt.Errorf("oidc: discovery issuer mismatch")
-	}
-	c.discovery = doc
-	return doc, nil
+	c.discovery, c.lastErr, c.backoff = doc, nil, 0
 }
 
 func (c *oidcClient) expectedIssuer(doc *openIDConfiguration) string {

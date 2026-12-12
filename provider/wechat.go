@@ -11,7 +11,7 @@ const NameWeChat = "wechat"
 
 const (
 	wechatAuthEndpoint     = "https://open.weixin.qq.com/connect/qrconnect"
-	wechatTokenEndpoint    = "https://api.weixin.qq.com/sns/oauth2/access_token"
+	wechatTokenEndpoint    = "https://api.weixin.qq.com/sns/oauth2/access_token" //nolint:gosec // G101: a public endpoint URL, not a credential
 	wechatUserInfoEndpoint = "https://api.weixin.qq.com/sns/userinfo"
 )
 

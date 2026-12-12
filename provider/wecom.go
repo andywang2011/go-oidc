@@ -12,7 +12,7 @@ const NameWeCom = "wecom"
 
 const (
 	wecomAuthEndpoint  = "https://login.work.weixin.qq.com/wwlogin/sso/login"
-	wecomTokenEndpoint = "https://qyapi.weixin.qq.com/cgi-bin/gettoken"
+	wecomTokenEndpoint = "https://qyapi.weixin.qq.com/cgi-bin/gettoken" //nolint:gosec // G101: a public endpoint URL, not a credential
 	wecomUserEndpoint  = "https://qyapi.weixin.qq.com/cgi-bin/auth/getuserinfo"
 )
 

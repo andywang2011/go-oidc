@@ -14,7 +14,7 @@ const NameApple = "apple"
 
 const (
 	// appleTokenEndpoint exchanges an authorization_code for tokens.
-	appleTokenEndpoint = "https://appleid.apple.com/auth/token"
+	appleTokenEndpoint = "https://appleid.apple.com/auth/token" //nolint:gosec // G101: a public endpoint URL, not a credential
 	// appleRevokeEndpoint revokes a refresh token (account deletion / consent revoke).
 	appleRevokeEndpoint = "https://appleid.apple.com/auth/revoke"
 	// applePrivateRelayDomain is the suffix of Apple "Hide My Email" relay addresses.

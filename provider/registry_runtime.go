@@ -17,8 +17,10 @@ type ConfigSource interface {
 // Factory builds a Provider from a name and OIDCConfig. Used by runtime registry.
 type Factory func(name string, cfg OIDCConfig) Provider
 
-// ScanFactory builds WeChat / WeCom providers from typed configs.
+// WeChatFactory builds a WeChat provider from a typed config.
 type WeChatFactory func(cfg WeChatConfig) Provider
+
+// WeComFactory builds a WeCom provider from a typed config.
 type WeComFactory func(cfg WeComConfig) Provider
 
 type runtimeEntry struct {

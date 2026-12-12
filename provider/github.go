@@ -11,7 +11,7 @@ const NameGitHub = "github"
 
 const (
 	githubAuthEndpoint  = "https://github.com/login/oauth/authorize"
-	githubTokenEndpoint = "https://github.com/login/oauth/access_token"
+	githubTokenEndpoint = "https://github.com/login/oauth/access_token" //nolint:gosec // G101: a public endpoint URL, not a credential
 	githubAPIBase       = "https://api.github.com"
 )
 

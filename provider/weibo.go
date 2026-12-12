@@ -11,7 +11,7 @@ const NameWeibo = "weibo"
 
 const (
 	weiboAuthEndpoint  = "https://api.weibo.com/oauth2/authorize"
-	weiboTokenEndpoint = "https://api.weibo.com/oauth2/access_token"
+	weiboTokenEndpoint = "https://api.weibo.com/oauth2/access_token" //nolint:gosec // G101: a public endpoint URL, not a credential
 	weiboAPIBase       = "https://api.weibo.com"
 )
 

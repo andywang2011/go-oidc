@@ -25,6 +25,7 @@ type Doer interface {
 	Do(req *http.Request) (*http.Response, error)
 }
 
+// DefaultHTTPTimeout is the timeout of the default outbound HTTP client.
 const DefaultHTTPTimeout = 10 * time.Second
 
 var defaultDoer Doer = &http.Client{Timeout: DefaultHTTPTimeout}

@@ -13,7 +13,7 @@ const NameX = "x"
 
 const (
 	xAuthEndpoint  = "https://twitter.com/i/oauth2/authorize"
-	xTokenEndpoint = "https://api.twitter.com/2/oauth2/token"
+	xTokenEndpoint = "https://api.twitter.com/2/oauth2/token" //nolint:gosec // G101: a public endpoint URL, not a credential
 	xAPIBase       = "https://api.twitter.com"
 )
 

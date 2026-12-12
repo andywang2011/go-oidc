@@ -40,7 +40,7 @@ func NewKeySet(cfg KeySetConfig) (*KeySet, error) {
 	}
 	ip := net.ParseIP(u.Hostname())
 	loopback := u.Hostname() == "localhost" || (ip != nil && ip.IsLoopback())
-	if u.Scheme != "https" && !(u.Scheme == "http" && loopback) {
+	if u.Scheme != "https" && (u.Scheme != "http" || !loopback) {
 		return nil, fmt.Errorf("oidc: jwks uri %q must use https", cfg.JWKSURI)
 	}
 	cache := newJWKSCache(cfg.CacheTTL, nil)

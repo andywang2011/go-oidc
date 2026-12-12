@@ -3,6 +3,8 @@
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-12
+
 ### Security
 
 - The default HTTP client (used when `Config.HTTPClient` / `provider.Doer` is nil) is now SSRF-safe, built on `go-httplib` `NewSafeClient`: it refuses loopback, private, link-local and cloud-metadata addresses (re-checked at dial time against DNS rebinding), limits redirects and ignores proxy environment variables. Discovery documents and JWKS URIs come from the remote issuer, so this closes a server-side request forgery path. A client injected through `Config.HTTPClient` is used as is.

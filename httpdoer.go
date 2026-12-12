@@ -5,6 +5,8 @@ import (
 	"io"
 	"net/http"
 	"time"
+
+	"github.com/andywang2011/go-httplib"
 )
 
 const (
@@ -22,7 +24,13 @@ type HTTPDoer interface {
 
 // defaultHTTPClient is shared by clients that do not configure HTTPClient.
 // It is never mutated after init.
-var defaultHTTPClient HTTPDoer = &http.Client{Timeout: DefaultHTTPTimeout}
+//
+// Discovery documents and JWKS URIs come from the remote issuer, so the default
+// client is SSRF-safe: it refuses loopback, private, link-local and cloud
+// metadata addresses (checked again at dial time against DNS rebinding), caps
+// redirects, and ignores proxy environment variables. A client supplied through
+// Config.HTTPClient is used as is and gets none of these protections.
+var defaultHTTPClient HTTPDoer = httplib.NewSafeClient(httplib.SafeConfig{}, httplib.WithTimeout(DefaultHTTPTimeout))
 
 func resolveHTTPClient(c HTTPDoer) HTTPDoer {
 	if c != nil {

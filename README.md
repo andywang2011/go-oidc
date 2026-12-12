@@ -78,6 +78,8 @@ if err != nil {
 fmt.Println(accessToken)
 ```
 
+The default HTTP client is SSRF-safe: it refuses loopback, private, link-local and cloud-metadata addresses, because discovery and JWKS URLs come from the remote issuer. To reach an issuer on a private network (or an `httptest` server), inject your own `Config.HTTPClient`; an injected client is used as is.
+
 ## Examples
 
 Runnable examples are in `example_test.go` (full authorization-code flow against a local fake IdP) and render on pkg.go.dev.

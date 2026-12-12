@@ -11,6 +11,8 @@ import (
 	"errors"
 	"net/http"
 	"time"
+
+	"github.com/andywang2011/go-httplib"
 )
 
 // ErrNotImplemented is returned by a provider for a flow it does not support
@@ -28,7 +30,9 @@ type Doer interface {
 // DefaultHTTPTimeout is the timeout of the default outbound HTTP client.
 const DefaultHTTPTimeout = 10 * time.Second
 
-var defaultDoer Doer = &http.Client{Timeout: DefaultHTTPTimeout}
+// defaultDoer is SSRF-safe (see the oidc package's default client); a Doer passed
+// explicitly is used as is.
+var defaultDoer Doer = httplib.NewSafeClient(httplib.SafeConfig{}, httplib.WithTimeout(DefaultHTTPTimeout))
 
 func resolveDoer(d Doer) Doer {
 	if d != nil {

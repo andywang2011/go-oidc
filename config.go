@@ -53,7 +53,7 @@ type Config struct {
 	Scopes []string
 	// TenantID is the Azure AD tenant for Microsoft preset (defaults to "common" when empty).
 	TenantID string
-	// HTTPClient performs discovery, JWKS, and token HTTP calls; nil uses a client with a 10s timeout.
+	// HTTPClient performs discovery, JWKS, and token HTTP calls; nil uses an SSRF-safe client with a 10s timeout (an injected client is used as is, without those protections).
 	HTTPClient HTTPDoer
 	// ClientSecretProvider supplies client_secret when ClientSecret is empty (Apple Sign In).
 	ClientSecretProvider ClientSecretProvider

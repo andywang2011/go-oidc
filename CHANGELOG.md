@@ -3,6 +3,20 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-12
+
+### Added
+
+- `String` / `GoString` on `Config` and every provider config (`OAuthConfig`, `FacebookConfig`, `MicrosoftConfig`, `AppleConfig`, `WeChatConfig`, `WeComConfig`, `XConfig`, `OIDCConfig`) mask client secrets and the Apple private key, so `%v` / `%+v` / `%#v` logging no longer leaks them.
+
+### Removed
+
+- The nested `examples` module (the PKCE snippet is covered by `example_test.go`), `CODE_OF_CONDUCT.md` and `CONTRIBUTING.md`.
+
+### Changed
+
+- `go` directive raised to 1.27.5; test files and names that carried review ids (`p1`, `S032`, `S103`, `S105`) now describe the behavior.
+
 ## [0.4.0] - 2026-12-11
 
 ### Added

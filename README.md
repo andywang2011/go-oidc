@@ -80,10 +80,7 @@ fmt.Println(accessToken)
 
 ## Examples
 
-```bash
-cd examples
-go run .
-```
+Runnable examples are in `example_test.go` (full authorization-code flow against a local fake IdP) and render on pkg.go.dev.
 
 ## License
 

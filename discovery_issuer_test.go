@@ -31,7 +31,7 @@ func discoveryClient(t *testing.T, doer HTTPDoer) *oidcClient {
 }
 
 // S-103: one request per failure burst, and a caller can give up while it runs.
-func TestS103_DiscoveryIsSingleFlightWithBackoff(t *testing.T) {
+func TestDiscoveryIsSingleFlightWithBackoff(t *testing.T) {
 	doer := &slowDiscovery{release: make(chan struct{})}
 	c := discoveryClient(t, doer)
 

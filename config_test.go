@@ -1,6 +1,10 @@
 package oidc
 
-import "testing"
+import (
+	"fmt"
+	"strings"
+	"testing"
+)
 
 func TestConfigValidate(t *testing.T) {
 	base := Config{
@@ -43,5 +47,14 @@ func TestConfigDefaultScopes(t *testing.T) {
 	scopes := cfg.resolvedScopes()
 	if len(scopes) != 3 || scopes[0] != "openid" {
 		t.Fatalf("unexpected scopes: %v", scopes)
+	}
+}
+
+func TestConfigStringMasksClientSecret(t *testing.T) {
+	c := Config{ClientID: "cid", ClientSecret: "TOP-SECRET"}
+	for _, out := range []string{fmt.Sprintf("%v", c), fmt.Sprintf("%#v", c)} {
+		if strings.Contains(out, "TOP-SECRET") || !strings.Contains(out, "cid") {
+			t.Fatalf("bad config rendering: %s", out)
+		}
 	}
 }

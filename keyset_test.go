@@ -10,7 +10,7 @@ import (
 )
 
 // S-114: a resource server can resolve JWKS keys by kid.
-func TestS114_KeySetResolvesByKid(t *testing.T) {
+func TestKeySetResolvesByKid(t *testing.T) {
 	body := `{"keys":[{"kty":"RSA","kid":"k1","use":"sig","n":"sXchDaQebHnPiGvyDOAT4saGEUetSyo9MKLOoWFsueri","e":"AQAB"}]}`
 	doer := doerFunc(func(*http.Request) (*http.Response, error) {
 		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body))}, nil

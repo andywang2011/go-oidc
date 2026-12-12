@@ -3,7 +3,7 @@ package oidc
 import "testing"
 
 // S-105: a Microsoft tenant id is a GUID; anything else is rejected.
-func TestS105_MicrosoftTenantIDMustBeGUID(t *testing.T) {
+func TestMicrosoftTenantIDMustBeGUID(t *testing.T) {
 	const common = "https://login.microsoftonline.com/common/v2.0"
 	for tid, want := range map[string]bool{
 		"11111111-2222-3333-4444-555555555555": true,

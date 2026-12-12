@@ -19,7 +19,7 @@ func (c claimsClient) VerifyIDToken(context.Context, string, string) (*oidc.Clai
 
 // S-104: account linking trusts EmailVerified, so a generic OIDC provider (also
 // Google and Microsoft) passes the claim through and never assumes it.
-func TestS104_GenericOIDCEmailVerified(t *testing.T) {
+func TestGenericOIDCEmailVerified(t *testing.T) {
 	for _, verified := range []bool{false, true} {
 		p := &genericOIDC{name: "x", client: claimsClient{claims: oidc.Claims{Sub: "s", Email: "a@example.com", EmailVerified: verified}}}
 		prof, err := p.VerifyNative(context.Background(), NativeInput{IDToken: "t", Nonce: "n"})

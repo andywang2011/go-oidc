@@ -2,7 +2,9 @@ package oidc
 
 import (
 	"context"
+	"crypto/rand"
 	"crypto/rsa"
+	"encoding/base64"
 	"io"
 	"net/http"
 	"strings"
@@ -11,7 +13,12 @@ import (
 
 // S-114: a resource server can resolve JWKS keys by kid.
 func TestKeySetResolvesByKid(t *testing.T) {
-	body := `{"keys":[{"kty":"RSA","kid":"k1","use":"sig","n":"sXchDaQebHnPiGvyDOAT4saGEUetSyo9MKLOoWFsueri","e":"AQAB"}]}`
+	priv, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := base64.RawURLEncoding.EncodeToString(priv.N.Bytes())
+	body := `{"keys":[{"kty":"RSA","kid":"k1","use":"sig","n":"` + n + `","e":"AQAB"}]}`
 	doer := doerFunc(func(*http.Request) (*http.Response, error) {
 		return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader(body))}, nil
 	})

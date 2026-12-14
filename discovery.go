@@ -47,5 +47,14 @@ func fetchDiscovery(ctx context.Context, httpClient HTTPDoer, url string) (*open
 	if doc.AuthorizationEndpoint == "" || doc.TokenEndpoint == "" || doc.JWKSURI == "" {
 		return nil, fmt.Errorf("oidc: discovery document missing required endpoints")
 	}
+	for what, raw := range map[string]string{
+		"authorization endpoint": doc.AuthorizationEndpoint,
+		"token endpoint":         doc.TokenEndpoint,
+		"jwks uri":               doc.JWKSURI,
+	} {
+		if _, err := requireSecureURL(raw, what); err != nil {
+			return nil, err
+		}
+	}
 	return &doc, nil
 }

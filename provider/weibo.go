@@ -76,7 +76,7 @@ func (p *weiboProvider) Exchange(ctx context.Context, code string, ep ExchangePa
 		return nil, err
 	}
 	if tok.AccessToken == "" || tok.UID == "" {
-		return nil, ErrNotImplemented
+		return nil, ErrTokenExchange
 	}
 
 	var user struct {

@@ -3,6 +3,8 @@ package oidc
 import (
 	"context"
 	"errors"
+	"fmt"
+	"slices"
 	"strings"
 	"time"
 )
@@ -91,6 +93,14 @@ func (c Config) Validate() error {
 	if strings.TrimSpace(c.RedirectURI) == "" {
 		return errors.New("oidc redirect uri is not set")
 	}
+	if iss := strings.TrimSpace(c.Issuer); iss != "" {
+		if _, err := requireSecureURL(iss, "issuer"); err != nil {
+			return err
+		}
+	}
+	if len(c.Scopes) > 0 && !slices.Contains(c.Scopes, "openid") {
+		return errors.New("oidc scopes must include openid")
+	}
 	if c.JWKSCacheTTL < 0 {
 		return errors.New("oidc jwks cache ttl must not be negative")
 	}
@@ -110,3 +120,16 @@ func (c Config) discoveryEndpoint() string {
 	}
 	return strings.TrimRight(c.Issuer, "/") + "/.well-known/openid-configuration"
 }
+
+// String formats the config for logs with ClientSecret masked.
+func (c Config) String() string {
+	secret := ""
+	if c.ClientSecret != "" {
+		secret = "***"
+	}
+	return fmt.Sprintf("oidc.Config{ClientID:%q ClientSecret:%q Issuer:%q RedirectURI:%q Scopes:%v TenantID:%q}",
+		c.ClientID, secret, c.Issuer, c.RedirectURI, c.Scopes, c.TenantID)
+}
+
+// GoString keeps %#v from leaking the secret.
+func (c Config) GoString() string { return c.String() }

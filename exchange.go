@@ -59,14 +59,17 @@ func exchangeCode(
 	}
 
 	var tr tokenResponse
-	if err := json.Unmarshal(body, &tr); err != nil {
-		return "", "", fmt.Errorf("oidc: decode token response: %w", err)
-	}
+	decodeErr := json.Unmarshal(body, &tr)
 	if resp.StatusCode != http.StatusOK {
-		if tr.Error != "" {
+		// Report the HTTP status even when the error body is not JSON
+		// (a proxy page, for example).
+		if decodeErr == nil && tr.Error != "" {
 			return "", "", fmt.Errorf("oidc: token error %s: %s", tr.Error, tr.ErrorDesc)
 		}
 		return "", "", fmt.Errorf("oidc: token status %d", resp.StatusCode)
+	}
+	if decodeErr != nil {
+		return "", "", fmt.Errorf("oidc: decode token response: %w", decodeErr)
 	}
 	if tr.IDToken == "" {
 		return "", "", fmt.Errorf("oidc: token response missing id_token")

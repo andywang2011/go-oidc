@@ -18,6 +18,9 @@ import (
 	"time"
 )
 
+// minRSAKeyBits is the smallest RSA modulus accepted from a JWKS (NIST SP 800-131A).
+const minRSAKeyBits = 2048
+
 type jwksDocument struct {
 	Keys []jwkKey `json:"keys"`
 }
@@ -62,6 +65,7 @@ func fetchJWKS(ctx context.Context, httpClient HTTPDoer, jwksURI string) (map[st
 	}
 
 	keys := make(map[string]crypto.PublicKey, len(doc.Keys))
+	var skipped error
 	for _, k := range doc.Keys {
 		if k.Kid == "" {
 			continue
@@ -71,11 +75,17 @@ func fetchJWKS(ctx context.Context, httpClient HTTPDoer, jwksURI string) (map[st
 		}
 		pub, err := jwkToPublicKey(k)
 		if err != nil {
-			return nil, err
+			// One key we cannot use (an OKP key, a weak RSA key) must not
+			// take down sign-in for the keys we can use.
+			skipped = err
+			continue
 		}
 		keys[k.Kid] = pub
 	}
 	if len(keys) == 0 {
+		if skipped != nil {
+			return nil, fmt.Errorf("oidc: jwks contains no usable signing keys: %w", skipped)
+		}
 		return nil, fmt.Errorf("oidc: jwks contains no usable signing keys")
 	}
 	return keys, nil
@@ -107,17 +117,21 @@ func rsaPublicKeyFromJWK(nB64, eB64 string) (*rsa.PublicKey, error) {
 			return nil, fmt.Errorf("oidc: decode rsa e: %w", err)
 		}
 	}
+	if len(eBytes) == 0 || len(eBytes) > 4 {
+		return nil, fmt.Errorf("oidc: invalid rsa exponent")
+	}
 	var eInt int
 	for _, b := range eBytes {
 		eInt = eInt<<8 + int(b)
 	}
-	if eInt == 0 {
+	if eInt < 3 || eInt%2 == 0 || eInt > 1<<31-1 {
 		return nil, fmt.Errorf("oidc: invalid rsa exponent")
 	}
-	return &rsa.PublicKey{
-		N: new(big.Int).SetBytes(nBytes),
-		E: eInt,
-	}, nil
+	n := new(big.Int).SetBytes(nBytes)
+	if n.BitLen() < minRSAKeyBits {
+		return nil, fmt.Errorf("oidc: rsa key has %d bits, need at least %d", n.BitLen(), minRSAKeyBits)
+	}
+	return &rsa.PublicKey{N: n, E: eInt}, nil
 }
 
 func ecPublicKeyFromJWK(crv, xB64, yB64 string) (*ecdsa.PublicKey, error) {

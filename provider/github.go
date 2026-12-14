@@ -88,7 +88,7 @@ func (p *githubProvider) Exchange(ctx context.Context, code string, ep ExchangeP
 		return nil, err
 	}
 	if tok.AccessToken == "" {
-		return nil, ErrNotImplemented
+		return nil, ErrTokenExchange
 	}
 	return p.profile(ctx, tok.AccessToken)
 }
@@ -103,6 +103,9 @@ func (p *githubProvider) profile(ctx context.Context, accessToken string) (*Prof
 	raw, err := getJSON(ctx, p.doer, p.apiBase+"/user", accessToken, &user)
 	if err != nil {
 		return nil, err
+	}
+	if user.ID == 0 {
+		return nil, ErrTokenExchange // an error document, not a user
 	}
 	email, verified := user.Email, false
 	var emails []githubEmail

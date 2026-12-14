@@ -81,7 +81,7 @@ func (p *facebookProvider) Exchange(ctx context.Context, code string, ep Exchang
 		return nil, err
 	}
 	if tok.AccessToken == "" {
-		return nil, ErrNotImplemented
+		return nil, ErrTokenExchange
 	}
 	return p.verifyAndProfile(ctx, tok.AccessToken)
 }
@@ -120,7 +120,7 @@ func (p *facebookProvider) verifyAndProfile(ctx context.Context, accessToken str
 		return nil, err
 	}
 	if me.ID == "" {
-		return nil, ErrNotImplemented
+		return nil, ErrTokenExchange
 	}
 	return &Profile{
 		Provider:       NameFacebook,

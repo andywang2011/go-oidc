@@ -19,6 +19,11 @@ import (
 // (for example a native mobile SDK login on a web-only provider).
 var ErrNotImplemented = errors.New("provider: flow not implemented")
 
+// ErrTokenExchange is returned when the identity provider answered but gave
+// no usable token or user (a rejected, expired or replayed authorization code).
+// It is a failed login, not an unsupported flow: do not map it to "not implemented".
+var ErrTokenExchange = errors.New("provider: token exchange failed")
+
 // ErrProviderNotFound is returned by Registry.Get for an unknown or disabled provider.
 var ErrProviderNotFound = errors.New("provider: not found or disabled")
 

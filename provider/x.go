@@ -86,7 +86,7 @@ func (p *xProvider) Exchange(ctx context.Context, code string, ep ExchangeParams
 		return nil, err
 	}
 	if tok.AccessToken == "" {
-		return nil, ErrNotImplemented
+		return nil, ErrTokenExchange
 	}
 
 	var me struct {

@@ -25,6 +25,7 @@ type idTokenClaims struct {
 	EmailVerified emailVerified `json:"email_verified"`
 	Nonce         string        `json:"nonce"`
 	Tid           string        `json:"tid"`
+	Azp           string        `json:"azp"`
 }
 
 // emailVerified accepts a JSON bool or the strings "true" and "false".
@@ -107,6 +108,14 @@ func verifyIDToken(ctx context.Context, lookup keyLookup, clientID, expectedIssu
 	if !audienceContains(claims.Audience, clientID) {
 		return nil, fmt.Errorf("oidc: audience mismatch")
 	}
+	// OIDC Core 3.1.3.7: with several audiences azp must be present, and
+	// whenever it is present it must be this client.
+	if (len(claims.Audience) > 1 || claims.Azp != "") && claims.Azp != clientID {
+		return nil, fmt.Errorf("oidc: authorized party mismatch")
+	}
+	if strings.TrimSpace(claims.Subject) == "" {
+		return nil, fmt.Errorf("oidc: id token has no subject")
+	}
 	if claims.Nonce == "" {
 		return nil, fmt.Errorf("oidc: nonce required but not present in token")
 	}
@@ -176,7 +185,7 @@ func tokenIssuerOK(expected string, claims *idTokenClaims) bool {
 	got := normalizeIssuer(claims.Issuer)
 	_, multi := microsoftAlias(expected)
 	if !multi {
-		return expected == "" || got == expected
+		return expected != "" && got == expected
 	}
 	tid := claims.Tid
 	if !guidPattern.MatchString(tid) {

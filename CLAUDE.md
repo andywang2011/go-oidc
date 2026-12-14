@@ -26,7 +26,8 @@ go doc .
 
 ## 设计约束（doc.go 为事实源）
 
-- 授权码 + PKCE；ID Token 必须经 JWKS 验签 + iss/aud/exp/nonce 校验（安全语义，弱化即漏洞）。
+- 授权码 + PKCE；ID Token 必须经 JWKS 验签 + iss/aud/azp/sub/exp/nonce 校验（安全语义，弱化即漏洞）。
+- discovery 的各端点与 issuer 必须 https（仅回环可 http）；JWKS 的 RSA 密钥 ≥2048 位；不可用的 JWK 跳过而不是整体失败。
 - HTTP doer 可注入 → httptest 单测；无 viper / 不读环境变量 / 无 `Fatal` / 无单例。
 - 不映射调用方业务错误码（绑定/会话归 demo）。
 

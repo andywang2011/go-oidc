@@ -1,6 +1,19 @@
 package oidc
 
-import "fmt"
+import (
+	"fmt"
+	"regexp"
+)
+
+var tenantDomainPattern = regexp.MustCompile(`^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+$`)
+
+func validTenant(t string) bool {
+	switch t {
+	case "common", "organizations", "consumers":
+		return true
+	}
+	return guidPattern.MatchString(t) || tenantDomainPattern.MatchString(t)
+}
 
 // NewGoogle returns a client preset for Google OIDC.
 func NewGoogle(cfg Config) (Client, error) {
@@ -21,6 +34,11 @@ func NewMicrosoft(cfg Config) (Client, error) {
 	tenant := cfg.TenantID
 	if tenant == "" {
 		tenant = "common"
+	}
+	// The tenant becomes part of the issuer URL: only a tenant GUID, one of
+	// the multi-tenant aliases or a verified domain name is allowed.
+	if !validTenant(tenant) {
+		return nil, fmt.Errorf("oidc: invalid microsoft tenant id %q", tenant)
 	}
 	cfg.Issuer = fmt.Sprintf("https://login.microsoftonline.com/%s/v2.0", tenant)
 	return NewClient(cfg)

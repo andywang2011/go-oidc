@@ -3,9 +3,6 @@ package oidc
 import (
 	"context"
 	"crypto"
-	"fmt"
-	"net"
-	"net/url"
 	"time"
 )
 
@@ -34,14 +31,8 @@ type KeySet struct {
 
 // NewKeySet validates cfg; nothing is fetched until the first Key call.
 func NewKeySet(cfg KeySetConfig) (*KeySet, error) {
-	u, err := url.Parse(cfg.JWKSURI)
-	if err != nil || u.Host == "" || u.User != nil {
-		return nil, fmt.Errorf("oidc: jwks uri %q is not an absolute URL", cfg.JWKSURI)
-	}
-	ip := net.ParseIP(u.Hostname())
-	loopback := u.Hostname() == "localhost" || (ip != nil && ip.IsLoopback())
-	if u.Scheme != "https" && (u.Scheme != "http" || !loopback) {
-		return nil, fmt.Errorf("oidc: jwks uri %q must use https", cfg.JWKSURI)
+	if _, err := requireSecureURL(cfg.JWKSURI, "jwks uri"); err != nil {
+		return nil, err
 	}
 	cache := newJWKSCache(cfg.CacheTTL, nil)
 	if cfg.MinRefreshInterval > 0 {

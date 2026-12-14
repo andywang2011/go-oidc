@@ -26,7 +26,7 @@ func TestPresetsRequireFields(t *testing.T) {
 	}
 
 	msCfg := base
-	msCfg.TenantID = "tenant-1"
+	msCfg.TenantID = "contoso.onmicrosoft.com"
 	if _, err := NewMicrosoft(msCfg); err != nil {
 		t.Fatalf("microsoft preset: %v", err)
 	}

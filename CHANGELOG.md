@@ -3,6 +3,27 @@
 
 ## [Unreleased]
 
+### Security
+
+- ID token: `sub` must be non-empty, and `azp` is checked as OIDC Core 3.1.3.7 requires: with several audiences `azp` must be present, and whenever present it must equal the client id. **Behaviour change.**
+- A discovery document without `issuer` is rejected when `Config.Issuer` is empty; before, the empty issuer made every token issuer acceptable (`tokenIssuerOK` also no longer accepts an empty expected issuer).
+- The authorization, token and JWKS endpoints from discovery must be https (http only for loopback), and so must `Config.Issuer`. A client secret or authorization code can no longer be sent to a cleartext endpoint. **Behaviour change.**
+- RSA keys from a JWKS must have at least 2048 bits and a sane public exponent (odd, at most 31 bits, at most 4 bytes).
+- `NewMicrosoft` validates `TenantID` (GUID, `common`/`organizations`/`consumers`, or a domain name); it is interpolated into the issuer URL.
+- `Config.Validate` requires the `openid` scope when `Scopes` is set.
+
+### Fixed
+
+- A JWKS entry the client cannot use (an `OKP` key, a weak RSA key) is skipped instead of failing the whole document, so one new key type at the provider no longer breaks every sign-in. A document with no usable key still fails and now says why.
+- `AuthURL` keeps query parameters already present in the provider's authorization endpoint.
+- A non-JSON error body from the token endpoint (proxy page) reports the HTTP status instead of a JSON decode error.
+- `AppleClientSecretGenerator` fails with a clear error when TeamID, ClientID or KeyID is empty.
+- `provider`: a rejected or expired code at GitHub, X, Weibo, WeChat and Facebook returns the new `ErrTokenExchange` instead of `ErrNotImplemented` ("flow not supported"). GitHub no longer turns an error document into subject `"0"`. **Callers that matched `ErrNotImplemented` for a failed code must match `ErrTokenExchange`.**
+
+### Internal
+
+- `config_redact.go` merged into `config.go` (root and `provider`).
+
 ## [0.6.0] - 2026-12-12
 
 ### Security

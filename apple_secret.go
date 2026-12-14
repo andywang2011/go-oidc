@@ -2,6 +2,7 @@ package oidc
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -50,6 +51,9 @@ func (g *AppleClientSecretGenerator) ClientSecret(ctx context.Context) (string, 
 }
 
 func signAppleClientSecret(params AppleClientSecretParams) (string, error) {
+	if params.TeamID == "" || params.ClientID == "" || params.KeyID == "" {
+		return "", errors.New("oidc: apple client secret needs TeamID, ClientID and KeyID")
+	}
 	key, err := jwt.ParseECPrivateKeyFromPEM(params.PrivateKeyPEM)
 	if err != nil {
 		return "", err

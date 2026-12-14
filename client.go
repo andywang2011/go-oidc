@@ -96,8 +96,14 @@ func (c *oidcClient) fetch(ctx context.Context, done chan struct{}) {
 	ctx, cancel := context.WithTimeout(ctx, discoveryTimeout)
 	defer cancel()
 	doc, err := fetchDiscovery(ctx, c.httpClient, c.cfg.discoveryEndpoint())
-	if err == nil && c.cfg.Issuer != "" && !discoveryIssuerOK(c.cfg.Issuer, doc.Issuer) {
+	switch {
+	case err != nil:
+	case c.cfg.Issuer != "" && !discoveryIssuerOK(c.cfg.Issuer, doc.Issuer):
 		err = fmt.Errorf("oidc: discovery issuer mismatch")
+	case c.cfg.Issuer == "" && normalizeIssuer(doc.Issuer) == "":
+		// Without a configured issuer the document is the only source of
+		// truth; an empty one would make every token issuer acceptable.
+		err = fmt.Errorf("oidc: discovery document has no issuer")
 	}
 
 	c.mu.Lock()
@@ -151,7 +157,12 @@ func (c *oidcClient) AuthURL(ctx context.Context, state, nonce, codeChallenge st
 	if err != nil {
 		return "", fmt.Errorf("oidc: authorization endpoint: %w", err)
 	}
-	u.RawQuery = q.Encode()
+	// Keep query parameters the provider put in its own endpoint.
+	merged := u.Query()
+	for k, v := range q {
+		merged[k] = v
+	}
+	u.RawQuery = merged.Encode()
 	return u.String(), nil
 }
 

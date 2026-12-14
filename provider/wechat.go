@@ -97,7 +97,7 @@ func (p *wechatProvider) resolve(ctx context.Context, code string) (*Profile, er
 		return nil, fmt.Errorf("wechat: token error %d: %s", tok.ErrCode, tok.ErrMsg)
 	}
 	if tok.AccessToken == "" || tok.OpenID == "" {
-		return nil, ErrNotImplemented
+		return nil, ErrTokenExchange
 	}
 
 	infoURL := p.userInfoEndpoint + "?" + url.Values{

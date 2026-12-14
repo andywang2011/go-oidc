@@ -109,3 +109,6 @@ func (p *weiboProvider) Exchange(ctx context.Context, code string, ep ExchangePa
 func (p *weiboProvider) VerifyNative(_ context.Context, _ NativeInput) (*Profile, error) {
 	return nil, ErrNotImplemented
 }
+
+// WeiboConfig configures Sina Weibo OAuth2 sign-in.
+type WeiboConfig = OAuthConfig

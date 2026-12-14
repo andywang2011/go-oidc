@@ -9,10 +9,10 @@ package provider
 import (
 	"context"
 	"errors"
-	"net/http"
 	"time"
 
 	"github.com/andywang2011/go-httplib"
+	oidc "github.com/andywang2011/go-oidc"
 )
 
 // ErrNotImplemented is returned by a provider for a flow it does not support
@@ -28,9 +28,8 @@ var ErrTokenExchange = errors.New("provider: token exchange failed")
 var ErrProviderNotFound = errors.New("provider: not found or disabled")
 
 // Doer performs HTTP requests; *http.Client satisfies it and tests inject a stub.
-type Doer interface {
-	Do(req *http.Request) (*http.Response, error)
-}
+// It is the same type as oidc.HTTPDoer, so one client serves both packages.
+type Doer = oidc.HTTPDoer
 
 // DefaultHTTPTimeout is the timeout of the default outbound HTTP client.
 const DefaultHTTPTimeout = 10 * time.Second

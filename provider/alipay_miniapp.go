@@ -2,6 +2,9 @@ package provider
 
 import "context"
 
+// NameAlipayMiniApp is the registry key for this provider.
+const NameAlipayMiniApp = "alipay_miniapp"
+
 // AlipayMiniAppOAuth is the narrow port over Alipay system.oauth.token.
 // Applications adapt go-alipay.API to this interface.
 type AlipayMiniAppOAuth interface {

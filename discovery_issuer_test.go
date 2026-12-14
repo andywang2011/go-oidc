@@ -3,7 +3,9 @@ package oidc
 import (
 	"context"
 	"errors"
+	"io"
 	"net/http"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -72,5 +74,38 @@ func TestDiscoveryIsSingleFlightWithBackoff(t *testing.T) {
 	_, _ = c.loadDiscovery(context.Background())
 	if got := doer.calls.Load(); got != 2 {
 		t.Fatalf("%d discovery requests after backoff, want 2", got)
+	}
+}
+
+func TestDiscoveryWithoutIssuerIsRejectedWhenNoneConfigured(t *testing.T) {
+	env := newTestOIDCEnv(t)
+	defer env.close()
+	env.issuer = "" // the document now advertises no issuer
+	c, err := NewClient(Config{
+		ClientID: env.clientID, RedirectURI: "https://app/cb", HTTPClient: env.server.Client(),
+		DiscoveryURL: env.server.URL + "/.well-known/openid-configuration",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.AuthURL(context.Background(), "s", "n", "c"); err == nil || !strings.Contains(err.Error(), "no issuer") {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func idpDoer(body string, status int) HTTPDoer {
+	return doerFunc(func(*http.Request) (*http.Response, error) {
+		return &http.Response{StatusCode: status, Body: io.NopCloser(strings.NewReader(body))}, nil
+	})
+}
+
+func TestDiscoveryEndpointsMustBeHTTPS(t *testing.T) {
+	doc := `{"issuer":"https://idp.example","authorization_endpoint":"https://idp.example/a","token_endpoint":"http://idp.example/token","jwks_uri":"https://idp.example/jwks"}`
+	if _, err := fetchDiscovery(context.Background(), idpDoer(doc, 200), "https://idp.example/.well-known/openid-configuration"); err == nil || !strings.Contains(err.Error(), "https") {
+		t.Fatalf("cleartext token endpoint accepted: %v", err)
+	}
+	doc = strings.Replace(doc, "http://idp.example/token", "https://idp.example/token", 1)
+	if _, err := fetchDiscovery(context.Background(), idpDoer(doc, 200), "https://idp.example/x"); err != nil {
+		t.Fatal(err)
 	}
 }

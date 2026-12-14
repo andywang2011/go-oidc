@@ -21,7 +21,7 @@ func (c claimsClient) VerifyIDToken(context.Context, string, string) (*oidc.Clai
 // Google and Microsoft) passes the claim through and never assumes it.
 func TestGenericOIDCEmailVerified(t *testing.T) {
 	for _, verified := range []bool{false, true} {
-		p := &genericOIDC{name: "x", client: claimsClient{claims: oidc.Claims{Sub: "s", Email: "a@example.com", EmailVerified: verified}}}
+		p := &oidcProvider{name: "x", client: claimsClient{claims: oidc.Claims{Sub: "s", Email: "a@example.com", EmailVerified: verified}}}
 		prof, err := p.VerifyNative(context.Background(), NativeInput{IDToken: "t", Nonce: "n"})
 		if err != nil || prof.EmailVerified != verified {
 			t.Fatalf("verified=%v: %+v %v", verified, prof, err)

@@ -131,3 +131,16 @@ func (p *wechatProvider) resolve(ctx context.Context, code string) (*Profile, er
 		Raw:            raw,
 	}, nil
 }
+
+// WeChatConfig configures WeChat open-platform website sign-in.
+type WeChatConfig struct {
+	Enabled   bool
+	AppID     string
+	AppSecret string
+	Callback  string
+}
+
+// Valid reports whether WeChat is enabled with minimum credentials.
+func (c WeChatConfig) Valid() bool {
+	return c.Enabled && c.AppID != "" && c.AppSecret != "" && c.Callback != ""
+}

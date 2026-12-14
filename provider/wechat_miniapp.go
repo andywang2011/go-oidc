@@ -2,6 +2,9 @@ package provider
 
 import "context"
 
+// NameWeChatMiniApp is the registry key for this provider.
+const NameWeChatMiniApp = "wechat_miniapp"
+
 // WeChatMiniAppSession is the narrow port over WeChat jscode2session.
 // Applications adapt go-wechat/login.API to this interface.
 type WeChatMiniAppSession interface {

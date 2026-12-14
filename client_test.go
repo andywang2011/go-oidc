@@ -306,3 +306,29 @@ func TestAppleClientSecretGeneratorWithSigner(t *testing.T) {
 		t.Fatalf("secret=%q err=%v", secret, err)
 	}
 }
+
+func TestAuthURLKeepsProviderQuery(t *testing.T) {
+	doc := `{"issuer":"https://idp.example","authorization_endpoint":"https://idp.example/a?tenant=t1","token_endpoint":"https://idp.example/t","jwks_uri":"https://idp.example/j"}`
+	c, err := NewClient(Config{ClientID: "c", Issuer: "https://idp.example", RedirectURI: "https://app/cb", HTTPClient: idpDoer(doc, 200)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	u, err := c.AuthURL(context.Background(), "s", "n", "ch")
+	if err != nil || !strings.Contains(u, "tenant=t1") || !strings.Contains(u, "code_challenge=ch") {
+		t.Fatalf("url=%s err=%v", u, err)
+	}
+}
+
+type fakeClientSecretProvider struct {
+	secret string
+	err    error
+	calls  int
+}
+
+func (f *fakeClientSecretProvider) ClientSecret(ctx context.Context) (string, error) {
+	f.calls++
+	if f.err != nil {
+		return "", f.err
+	}
+	return f.secret, nil
+}

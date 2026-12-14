@@ -12,5 +12,5 @@
 //   - Apple Sign In client_secret (ES256 JWT) is supplied via ClientSecretProvider when needed.
 //
 // Scope note: despite the package name, provider/ covers non-OIDC platforms too
-// (WeChat, Weibo, X, …). Core OIDC API in this root package is unchanged.
+// (WeChat, Weibo, X, …).
 package oidc

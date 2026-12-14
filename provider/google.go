@@ -23,3 +23,6 @@ func NewGoogle(cfg GoogleConfig) Provider {
 	}
 	return &oidcProvider{name: NameGoogle, client: client}
 }
+
+// GoogleConfig configures Google OIDC sign-in.
+type GoogleConfig = OAuthConfig

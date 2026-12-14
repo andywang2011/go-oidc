@@ -6,6 +6,9 @@ import (
 	"net/url"
 )
 
+// NameFacebook is the registry key for this provider.
+const NameFacebook = "facebook"
+
 const (
 	facebookDefaultGraphVer = "v19.0"
 	facebookDialogBase      = "https://www.facebook.com"
@@ -158,4 +161,18 @@ func (p *facebookProvider) debugToken(ctx context.Context, accessToken string) e
 		return fmt.Errorf("facebook: token app_id mismatch")
 	}
 	return nil
+}
+
+// FacebookConfig configures Facebook Login.
+type FacebookConfig struct {
+	Enabled     bool
+	AppID       string
+	AppSecret   string
+	Callback    string
+	GraphAPIVer string
+}
+
+// Valid reports whether Facebook is enabled with minimum credentials.
+func (c FacebookConfig) Valid() bool {
+	return c.Enabled && c.AppID != "" && c.AppSecret != "" && c.Callback != ""
 }

@@ -28,6 +28,11 @@ type runtimeEntry struct {
 	p  Provider
 }
 
+// runtimeListedCodes are the provider codes List probes in the ConfigSource when
+// no static provider is registered under them. Add a code here when a new
+// provider can be enabled through runtime configuration only.
+var runtimeListedCodes = []string{"okta", NameGoogle, NameApple, NameMicrosoft, NameWeChat, NameWeCom}
+
 // RegistryRuntime extends Registry with fingerprint-cached ConfigSource providers.
 type RegistryRuntime struct {
 	*Registry
@@ -127,7 +132,7 @@ func (r *RegistryRuntime) List(ctx context.Context) []string {
 		names[n] = struct{}{}
 	}
 	if r.src != nil {
-		for _, code := range []string{"okta", NameGoogle, NameApple, NameMicrosoft, NameWeChat, NameWeCom} {
+		for _, code := range runtimeListedCodes {
 			names[code] = struct{}{}
 		}
 	}

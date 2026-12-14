@@ -136,3 +136,6 @@ func firstNonEmpty(vals ...string) string {
 	}
 	return ""
 }
+
+// GitHubConfig configures GitHub OAuth2 sign-in.
+type GitHubConfig = OAuthConfig

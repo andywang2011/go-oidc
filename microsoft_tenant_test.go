@@ -20,3 +20,16 @@ func TestMicrosoftTenantIDMustBeGUID(t *testing.T) {
 		}
 	}
 }
+
+func TestMicrosoftTenantIsValidated(t *testing.T) {
+	for _, bad := range []string{"x/../y", "a b", "evil.com/../../", "t?x=1", "a#b"} {
+		if _, err := NewMicrosoft(Config{ClientID: "c", RedirectURI: "https://app/cb", TenantID: bad}); err == nil {
+			t.Errorf("tenant %q accepted", bad)
+		}
+	}
+	for _, good := range []string{"", "common", "organizations", "consumers", "contoso.onmicrosoft.com", "72f988bf-86f1-41af-91ab-2d7cd011db47"} {
+		if _, err := NewMicrosoft(Config{ClientID: "c", RedirectURI: "https://app/cb", TenantID: good}); err != nil {
+			t.Errorf("tenant %q rejected: %v", good, err)
+		}
+	}
+}

@@ -16,13 +16,6 @@ const (
 	FamilyX         = "x"
 )
 
-// Additional provider registry keys.
-const (
-	NameWeChatMiniApp = "wechat_miniapp"
-	NameAlipayMiniApp = "alipay_miniapp"
-	NameFacebook      = "facebook"
-)
-
 // IsOIDCEmailProvider reports whether the provider requires a verified email
 // (WeChat / WeCom scan login bind by subject and do not require email).
 func IsOIDCEmailProvider(name string) bool {

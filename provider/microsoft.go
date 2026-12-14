@@ -23,3 +23,17 @@ func NewMicrosoft(cfg MicrosoftConfig) Provider {
 	}
 	return &oidcProvider{name: NameMicrosoft, client: client}
 }
+
+// MicrosoftConfig configures Microsoft Entra ID / Azure AD OIDC.
+type MicrosoftConfig struct {
+	Enabled      bool
+	ClientID     string
+	ClientSecret string
+	Tenant       string
+	Callback     string
+}
+
+// Valid reports whether Microsoft is enabled with minimum credentials.
+func (c MicrosoftConfig) Valid() bool {
+	return c.Enabled && c.ClientID != "" && c.ClientSecret != "" && c.Callback != ""
+}

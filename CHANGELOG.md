@@ -11,6 +11,7 @@
 - RSA keys from a JWKS must have at least 2048 bits and a sane public exponent (odd, at most 31 bits, at most 4 bytes).
 - `NewMicrosoft` validates `TenantID` (GUID, `common`/`organizations`/`consumers`, or a domain name); it is interpolated into the issuer URL.
 - `Config.Validate` requires the `openid` scope when `Scopes` is set.
+- `provider.NewOIDCGeneric` validated nothing for a Microsoft `Tenant` (it was concatenated into the issuer URL); it now goes through `oidc.NewMicrosoft`, so an invalid tenant yields a nil provider.
 
 ### Fixed
 
@@ -20,9 +21,15 @@
 - `AppleClientSecretGenerator` fails with a clear error when TeamID, ClientID or KeyID is empty.
 - `provider`: a rejected or expired code at GitHub, X, Weibo, WeChat and Facebook returns the new `ErrTokenExchange` instead of `ErrNotImplemented` ("flow not supported"). GitHub no longer turns an error document into subject `"0"`. **Callers that matched `ErrNotImplemented` for a failed code must match `ErrTokenExchange`.**
 
+### Removed
+
+- `provider/defaults` and `provider/oidcgeneric` (no consumers; global init-time registry). Use `provider.NewOIDCGeneric` and `provider.RegistryRuntime`.
+
 ### Internal
 
 - `config_redact.go` merged into `config.go` (root and `provider`).
+- `provider`: the generic OIDC provider shares `oidcProvider` with Google/Microsoft (its `Profile` now also carries `Raw`); `Doer` is an alias of `oidc.HTTPDoer`; per-platform config types and `Name*` keys moved next to their provider files.
+- Tests regrouped by topic (the `review3_test.go` and `mock_test.go` files are gone).
 
 ## [0.6.0] - 2026-12-12
 

@@ -278,3 +278,36 @@ func (p *appleProvider) profile(claims *oidc.Claims, userJSON, refreshToken stri
 func isApplePrivateRelay(email string) bool {
 	return strings.HasSuffix(strings.ToLower(strings.TrimSpace(email)), applePrivateRelayDomain)
 }
+
+// AppleConfig configures Sign in with Apple.
+type AppleConfig struct {
+	Enabled    bool
+	ClientID   string
+	BundleIDs  []string
+	TeamID     string
+	KeyID      string
+	PrivateKey string
+	Callback   string
+}
+
+// AudienceIDs returns unique client ids accepted for id_token aud validation.
+func (c AppleConfig) AudienceIDs() []string {
+	seen := map[string]struct{}{}
+	out := make([]string, 0, 1+len(c.BundleIDs))
+	for _, id := range append([]string{c.ClientID}, c.BundleIDs...) {
+		if id == "" {
+			continue
+		}
+		if _, ok := seen[id]; ok {
+			continue
+		}
+		seen[id] = struct{}{}
+		out = append(out, id)
+	}
+	return out
+}
+
+// Valid reports whether Apple is enabled with minimum credentials.
+func (c AppleConfig) Valid() bool {
+	return c.Enabled && c.ClientID != "" && c.TeamID != "" && c.KeyID != "" && c.PrivateKey != "" && c.Callback != ""
+}

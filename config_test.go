@@ -58,3 +58,20 @@ func TestConfigStringMasksClientSecret(t *testing.T) {
 		}
 	}
 }
+
+func TestConfigValidate_IssuerSchemeAndOpenIDScope(t *testing.T) {
+	base := Config{ClientID: "c", RedirectURI: "https://app/cb", Issuer: "https://idp.example"}
+	if err := base.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	c := base
+	c.Issuer = "http://idp.example"
+	if c.Validate() == nil {
+		t.Error("cleartext issuer accepted")
+	}
+	c = base
+	c.Scopes = []string{"profile", "email"}
+	if c.Validate() == nil {
+		t.Error("scopes without openid accepted")
+	}
+}

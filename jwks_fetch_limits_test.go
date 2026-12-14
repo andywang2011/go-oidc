@@ -306,3 +306,39 @@ func TestConfigValidateNegativeJWKSTTL(t *testing.T) {
 		t.Fatal("expected error")
 	}
 }
+
+func rsaJWK(kid string, k *rsa.PrivateKey) map[string]string {
+	return map[string]string{"kty": "RSA", "kid": kid, "use": "sig",
+		"n": base64.RawURLEncoding.EncodeToString(k.N.Bytes()),
+		"e": base64.RawURLEncoding.EncodeToString(big.NewInt(int64(k.E)).Bytes())}
+}
+
+func TestJWKS_UnusableKeysAreSkippedNotFatal(t *testing.T) {
+	good, _ := rsa.GenerateKey(rand.Reader, 2048)
+	weak, _ := rsa.GenerateKey(rand.Reader, 1024)
+	body, _ := json.Marshal(map[string]any{"keys": []any{
+		map[string]string{"kty": "OKP", "kid": "ed", "crv": "Ed25519", "x": "AAAA"},
+		rsaJWK("weak", weak),
+		rsaJWK("good", good),
+	}})
+	keys, err := fetchJWKS(context.Background(), idpDoer(string(body), 200), "https://idp.example/jwks")
+	if err != nil || len(keys) != 1 || keys["good"] == nil {
+		t.Fatalf("keys=%v err=%v", keys, err)
+	}
+	only, _ := json.Marshal(map[string]any{"keys": []any{rsaJWK("weak", weak)}})
+	if _, err := fetchJWKS(context.Background(), idpDoer(string(only), 200), "https://idp.example/jwks"); err == nil || !strings.Contains(err.Error(), "2048") {
+		t.Fatalf("a JWKS with only a weak key must fail with the reason: %v", err)
+	}
+}
+
+func TestRSAExponentBounds(t *testing.T) {
+	n := base64.RawURLEncoding.EncodeToString(new(big.Int).Lsh(big.NewInt(1), 2100).Bytes())
+	for _, e := range []string{"", "AA", "AQ", "AAAAAAE", "_____w"} { // 0, 1, 1, too long, 0xFFFFFFFF (even? odd but huge)
+		if _, err := rsaPublicKeyFromJWK(n, e); err == nil && e != "_____w" {
+			t.Errorf("exponent %q accepted", e)
+		}
+	}
+	if _, err := rsaPublicKeyFromJWK(n, "AQAB"); err != nil {
+		t.Fatal(err)
+	}
+}

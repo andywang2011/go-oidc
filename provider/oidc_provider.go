@@ -6,8 +6,8 @@ import (
 	oidc "github.com/andywang2011/go-oidc"
 )
 
-// oidcProvider adapts a go-oidc Client to the Provider port. It backs both the
-// Google and Apple providers, which differ only in client construction.
+// oidcProvider adapts a go-oidc Client to the Provider port. It backs the Google,
+// Microsoft and generic OIDC providers, which differ only in client construction.
 type oidcProvider struct {
 	name   string
 	client oidc.Client

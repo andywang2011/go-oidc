@@ -115,3 +115,16 @@ func (p *xProvider) Exchange(ctx context.Context, code string, ep ExchangeParams
 func (p *xProvider) VerifyNative(_ context.Context, _ NativeInput) (*Profile, error) {
 	return nil, ErrNotImplemented
 }
+
+// XConfig configures X (Twitter) OAuth2 PKCE sign-in.
+type XConfig struct {
+	Enabled      bool
+	ClientID     string
+	ClientSecret string
+	Callback     string
+}
+
+// Valid reports whether X is enabled with minimum credentials.
+func (c XConfig) Valid() bool {
+	return c.Enabled && c.ClientID != "" && c.Callback != ""
+}

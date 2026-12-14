@@ -87,3 +87,17 @@ func (p *wecomProvider) Exchange(ctx context.Context, code string, _ ExchangePar
 func (p *wecomProvider) VerifyNative(context.Context, NativeInput) (*Profile, error) {
 	return nil, ErrNotImplemented
 }
+
+// WeComConfig configures WeCom CorpApp QR login.
+type WeComConfig struct {
+	Enabled  bool
+	CorpID   string
+	AgentID  string
+	Secret   string
+	Callback string
+}
+
+// Valid reports whether WeCom is enabled with minimum credentials.
+func (c WeComConfig) Valid() bool {
+	return c.Enabled && c.CorpID != "" && c.AgentID != "" && c.Secret != "" && c.Callback != ""
+}

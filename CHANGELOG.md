@@ -3,6 +3,8 @@
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-14
+
 ### Security
 
 - ID token: `sub` must be non-empty, and `azp` is checked as OIDC Core 3.1.3.7 requires: with several audiences `azp` must be present, and whenever present it must equal the client id. **Behaviour change.**

@@ -1,7 +1,7 @@
-github.com/andywang2011/go-httplib v0.4.0 h1:Mfov+/GCk6WAS9b3T8YPWcHltwO/Khi6ZJBiJbnGB7c=
-github.com/andywang2011/go-httplib v0.4.0/go.mod h1:TKCuRutLDP3MCUPiD09KgYK8AaC59wQzu6wquiJrwiE=
-github.com/andywang2011/go-logging v0.5.0 h1:3M7L6F6iRXDiK4vAgzVE+PoxqBcJf/8Jtwn/XfPvfz8=
-github.com/andywang2011/go-logging v0.5.0/go.mod h1:BniVeg/zrb0tqcbt0jNfdvS3gGARxRX8B/a5leA9g0U=
+github.com/andywang2011/go-httplib v0.5.0 h1:m+SsJQQrLtMwnyiiw3kmfb0TGYAc8RQ90gDDg7W7yDo=
+github.com/andywang2011/go-httplib v0.5.0/go.mod h1:01/MWOelHmGYVyWxREjZeyKBuNXOhDVFLLZdS9OofCs=
+github.com/andywang2011/go-logging v0.6.0 h1:He7HfAEp8hIJPEn8s1wIzSRT3ZvsCqndwp43Fa39lvo=
+github.com/andywang2011/go-logging v0.6.0/go.mod h1:BniVeg/zrb0tqcbt0jNfdvS3gGARxRX8B/a5leA9g0U=
 github.com/golang-jwt/jwt/v5 v5.3.1 h1:kYf81DTWFe7t+1VvL7eS+jKFVWaUnK9cB1qbwn63YCY=
 github.com/golang-jwt/jwt/v5 v5.3.1/go.mod h1:fxCRLWMO43lRc8nhHWY6LGqRcf+1gQWArsqaEUEa5bE=
 gopkg.in/natefinch/lumberjack.v2 v2.2.1 h1:bBRl1b0OH9s/DuPhuXpNl+VtCaJXFZ5/uEFST95x9zc=

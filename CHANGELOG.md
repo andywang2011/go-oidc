@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-15
+
 ### Changed
 
 - `github.com/golang-jwt/jwt/v5` v5.3.1 → v5.4.0 (ID token validation behaviour unchanged; all `alg`/`iss`/`aud`/`exp`/`nonce` tests pass).

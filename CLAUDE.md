@@ -5,8 +5,8 @@
 
 ## 定位
 
-- 独立 module `github.com/andywang2011/go-oidc`：通用 OpenID Connect 授权码客户端（**新项目首选**，替代已废弃的 go-okta）。
-- 不依赖其他 go-*（HTTP 可注入）；消费方：demo-app-api `auth.providers.*`。已发布 v0.2.0。
+- 独立 module `github.com/andywang2011/go-oidc`：通用 OpenID Connect 授权码客户端。
+- 依赖 go-httplib（默认出站客户端为 SSRF 安全客户端，可用 `Config.HTTPClient` 注入替换）。版本以 `git tag` / CHANGELOG 为准。
 
 ## Commands
 

@@ -1,7 +1,10 @@
 # Changelog
 
-
 ## [Unreleased]
+
+### Changed
+
+- `github.com/golang-jwt/jwt/v5` v5.3.1 → v5.4.0 (ID token validation behaviour unchanged; all `alg`/`iss`/`aud`/`exp`/`nonce` tests pass).
 
 ## [0.7.0] - 2026-12-14
 
@@ -84,7 +87,6 @@
 ### Security
 
 - ID token verification now requires `exp` (`jwt.WithExpirationRequired`) and applies a 60s leeway (`jwt.WithLeeway`) for clock skew.
-
 
 ## [0.3.0] - 2026-11-29
 

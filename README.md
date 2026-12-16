@@ -2,6 +2,10 @@
 
 OpenID Connect authorization-code client with PKCE, discovery, JWKS verification, and provider presets.
 
+[![Go Reference](https://pkg.go.dev/badge/github.com/andywang2011/go-oidc.svg)](https://pkg.go.dev/github.com/andywang2011/go-oidc)
+[![test](https://github.com/andywang2011/go-oidc/actions/workflows/test.yml/badge.svg)](https://github.com/andywang2011/go-oidc/actions/workflows/test.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 ## Install
 
 ```bash
@@ -11,78 +15,59 @@ go get github.com/andywang2011/go-oidc@latest
 ## Quick start
 
 ```go
-key, err := rsa.GenerateKey(rand.Reader, 2048)
-if err != nil {
-	panic(err)
-}
-clientID := "demo-client"
-var issuer string
-mux := http.NewServeMux()
-mux.HandleFunc("/.well-known/openid-configuration", func(w http.ResponseWriter, _ *http.Request) {
-	_ = json.NewEncoder(w).Encode(map[string]string{
-		"issuer":                 issuer,
-		"authorization_endpoint": issuer + "/authorize",
-		"token_endpoint":         issuer + "/token",
-		"jwks_uri":               issuer + "/jwks",
-	})
-})
-mux.HandleFunc("/jwks", func(w http.ResponseWriter, _ *http.Request) {
-	n := base64.RawURLEncoding.EncodeToString(key.N.Bytes())
-	e := base64.RawURLEncoding.EncodeToString(big.NewInt(int64(key.E)).Bytes())
-	_ = json.NewEncoder(w).Encode(map[string]any{
-		"keys": []map[string]string{
-			{"kty": "RSA", "kid": "kid-1", "use": "sig", "alg": "RS256", "n": n, "e": e},
-		},
-	})
-})
-mux.HandleFunc("/token", func(w http.ResponseWriter, r *http.Request) {
-	_ = r.ParseForm()
-	claims := jwt.MapClaims{
-		"iss": issuer, "sub": "user-1", "aud": clientID,
-		"exp": time.Now().Add(time.Hour).Unix(),
-		"nonce": "nonce-1",
-	}
-	tok := jwt.NewWithClaims(jwt.SigningMethodRS256, claims)
-	tok.Header["kid"] = "kid-1"
-	idToken, _ := tok.SignedString(key)
-	_ = json.NewEncoder(w).Encode(map[string]string{
-		"access_token": "access", "id_token": idToken, "token_type": "Bearer",
-	})
-})
-srv := httptest.NewServer(mux)
-defer srv.Close()
-issuer = srv.URL
-
-client, err := oidc.NewClient(oidc.Config{
-	ClientID:     clientID,
-	ClientSecret: "secret",
-	Issuer:       issuer,
+// Two HTTP handlers: one starts the login, one receives the callback.
+client, err := oidc.NewGoogle(oidc.Config{
+	ClientID:     os.Getenv("GOOGLE_CLIENT_ID"),
+	ClientSecret: os.Getenv("GOOGLE_CLIENT_SECRET"),
 	RedirectURI:  "https://app.example/callback",
-	HTTPClient:   srv.Client(),
 })
 if err != nil {
-	panic(err)
+	return err
 }
 
-verifier, _ := oidc.GenerateCodeVerifier()
-challenge, _ := oidc.CodeChallengeS256(verifier)
-_, err = client.AuthURL(context.Background(), "state-1", "nonce-1", challenge)
+// Start: keep state, nonce and the PKCE verifier in the user's session,
+// then redirect. state guards against CSRF, nonce binds the ID token.
+verifier, err := oidc.GenerateCodeVerifier()
 if err != nil {
-	panic(err)
+	return err
 }
+challenge, err := oidc.CodeChallengeS256(verifier)
+if err != nil {
+	return err
+}
+url, err := client.AuthURL(ctx, state, nonce, challenge)
+if err != nil {
+	return err
+}
+http.Redirect(w, r, url, http.StatusFound)
 
-_, accessToken, err := client.Exchange(context.Background(), "auth-code", verifier)
+// Callback: check that state matches the session, then exchange the code.
+// Exchange verifies the ID token against the issuer's JWKS.
+idToken, accessToken, err := client.Exchange(ctx, code, verifier)
 if err != nil {
-	panic(err)
+	return err
 }
-fmt.Println(accessToken)
+claims, err := client.VerifyIDToken(ctx, idToken, nonce)
+if err != nil {
+	return err
+}
+log.Printf("signed in: sub=%s email=%s", claims.Sub, claims.Email)
+_ = accessToken
 ```
-
-The default HTTP client is SSRF-safe: it refuses loopback, private, link-local and cloud-metadata addresses, because discovery and JWKS URLs come from the remote issuer. To reach an issuer on a private network (or an `httptest` server), inject your own `Config.HTTPClient`; an injected client is used as is.
 
 ## Examples
 
-Runnable examples are in `example_test.go` (full authorization-code flow against a local fake IdP) and render on pkg.go.dev.
+Each directory under [`examples/`](examples) is a standalone program:
+
+| Example | What it shows |
+|---|---|
+| [`authcode/`](examples/authcode) | a complete authorization-code flow with PKCE against a fake IdP started in-process, including discovery, JWKS verification and a rejected nonce |
+
+```bash
+cd examples && go run ./authcode
+```
+
+`example_test.go` additionally carries the compiled examples that render on pkg.go.dev.
 
 ## License
 

@@ -42,7 +42,8 @@ Subpackage `provider/`: the unified external-login Provider port, `Registry` and
 - A change to the `Client` interface or to verification semantics is breaking → CHANGELOG plus a major version. A behaviour change → CHANGELOG, then ask the maintainer to tag.
 - Do not touch the application side's `go.mod` and do not add a `replace`.
 - Tests: an httptest fake IdP covering discovery, JWKS rotation, PKCE verification failure and a malformed token.
-- The README has exactly four sections; the Quick start stays word for word identical to `example_test.go`. Every exported identifier carries English godoc.
+- The README has exactly four sections (Install / Quick start / Examples / License). The Quick start shows how an application actually calls the library and must contain no test scaffolding (no `httptest`, no fake server, no recorder); `example_test.go` carries the compiled proof, and the two no longer have to match word for word. Every exported identifier carries English godoc.
+- `examples/` is a separate module with a `replace` onto this checkout, and CI builds and vets it. A change to the API used by `examples/authcode` must update that program in the same commit, or CI fails. Verify with `cd examples && go vet ./... && go run ./authcode`.
 
 ## Document index
 

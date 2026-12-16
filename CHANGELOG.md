@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Documentation
 
+- Added runnable `Example*` coverage for PKCE (`GenerateCodeVerifier`, `CodeChallengeS256` with the RFC 7636 test vector) and for `NewMicrosoft`'s tenant validation, which refuses a tenant that would alter the issuer URL.
 - Added `examples/authcode`, a standalone program covering a scenario the README cannot show in one snippet. It is a separate module with a `replace` onto this checkout, and CI builds and vets it, so it cannot go stale.
 - The README Quick start now shows how an application calls this library — construct a preset, redirect, exchange, verify — instead of the fake identity provider it used to open with. That IdP moved to `examples/authcode`, where it runs.
 - `README.md` carries the standard badge row (pkg.go.dev, the `test` workflow, the licence), so the published repository states its build and licence status up front.

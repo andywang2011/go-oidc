@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.2] - 2026-12-16
+
 ### Documentation
 
 - Added runnable `Example*` coverage for PKCE (`GenerateCodeVerifier`, `CodeChallengeS256` with the RFC 7636 test vector) and for `NewMicrosoft`'s tenant validation, which refuses a tenant that would alter the issuer URL.

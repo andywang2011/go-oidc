@@ -1,14 +1,14 @@
 ---
-description: go-oidc 库修改约定（OIDC 授权码+PKCE，校验语义是安全契约）
+description: Conventions for changing the go-oidc library (OIDC authorization code plus PKCE; the verification semantics are a security contract)
 globs:
   - "**/*"
 ---
 
 # go-oidc
 
-事实源 [CLAUDE.md](../../CLAUDE.md)；通用规范 `docs/GO_LIBS.md`。
+Source of truth: [CLAUDE.md](../../CLAUDE.md). General standard: `docs/GO_LIBS.md`.
 
-- 入口：`NewClient` / preset `NewGoogle|NewOkta|NewMicrosoft|NewApple` / `NewAppleClientSecretGenerator`。
-- 安全契约：JWKS 验签 + iss/aud/exp/nonce、PKCE S256 默认——弱化即漏洞，变更走 major + 人工评审。
-- HTTP doer 注入（httptest）；无 viper/env/Fatal/单例；不映射业务错误码。
-- 新代码用本库，不用已废弃 go-okta；提醒打 tag；不碰应用侧 go.mod。
+- Entry points: `NewClient`, the `NewGoogle` / `NewOkta` / `NewMicrosoft` / `NewApple` presets, and `NewAppleClientSecretGenerator`. The `provider/` subpackage holds the external-login Provider port, the Registry and the per-vendor adapters.
+- Security contract: JWKS signature verification plus `iss`, `aud`, `exp` and `nonce` checks, with PKCE S256 by default. Weakening any of it is a vulnerability; a change goes through a major version and human review.
+- The HTTP doer is injectable for httptest. No viper, no environment reads, no Fatal, no singletons. Business error codes are not mapped here.
+- Ask the maintainer to tag; do not touch the application side's `go.mod`.

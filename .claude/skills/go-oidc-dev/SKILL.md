@@ -2,32 +2,34 @@
 name: go-oidc-dev
 description: >-
   Modify, extend, or fix the go-oidc library (OIDC authorization-code client:
-  discovery, PKCE, JWKS verify, provider presets, Apple secret generator). Use
-  when the user asks to change go-oidc itself or a defect is found. Not for
-  demo-app-api provider wiring (that consumes this lib).
+  discovery, PKCE, JWKS verify, provider presets, Apple secret generator, and
+  the provider/ external-login adapters). Use when the user asks to change
+  go-oidc itself or a defect is found. Not for demo-app-api provider wiring
+  (that consumes this lib).
 ---
 
-# go-oidc 库开发
+# Working on the go-oidc library
 
-事实以 [CLAUDE.md](../../../CLAUDE.md) 为单一事实源；通用规范见 `docs/GO_LIBS.md`。
+[CLAUDE.md](../../../CLAUDE.md) is the single source of truth; the general
+standard is `docs/GO_LIBS.md`.
 
 ## Hard rules
 
-- 安全语义不可弱化：ID Token 必须 JWKS 验签 + iss/aud/exp/nonce；PKCE S256 默认。放宽任一项 = 漏洞级变更，需 CHANGELOG + major + 人工评审。
-- `Client` 接口与 exchange/verify 语义 = demo 契约 → 变更走 major。
-- HTTP doer 注入点（httpdoer.go）保留供 httptest；无 viper/env/Fatal/单例。
-- 不映射调用方业务错误码；提醒人打 tag；不碰应用侧 go.mod。
+- Security semantics must not be weakened: an ID Token must be verified against JWKS and checked for `iss`, `aud`, `exp` and `nonce`; PKCE S256 is the default. Relaxing any one of these is a vulnerability-grade change and needs a CHANGELOG entry, a major version, and human review.
+- The `Client` interface and the exchange and verify semantics are contracts with demo → a change there goes through a major version.
+- Keep the HTTP doer injection point (`httpdoer.go`) for httptest. No viper, no environment reads, no Fatal, no singletons.
+- The library does not map the caller's business error codes. Ask the maintainer to tag; do not touch the application side's `go.mod`.
 
-## 流程
+## Procedure
 
-1. 读 [doc.go](../../../doc.go) + `go doc .`。
-2. 实现 + 测试（httptest 假 IdP：discovery/JWKS 轮换/PKCE 失败/坏 token/nonce）。
-3. 同步 doc.go / example_test.go / CHANGELOG.md。
-4. `go build ./... && go test ./...`。
-5. 提醒打 tag。
+1. Read [doc.go](../../../doc.go) and `go doc .`; for adapter work, also `go doc ./provider`.
+2. Implement, with tests against an httptest fake IdP: discovery, JWKS rotation, PKCE failure, a malformed token, and nonce handling.
+3. Keep `doc.go`, `example_test.go` and `CHANGELOG.md` in step.
+4. Run `go build ./... && go test ./...`.
+5. Ask the maintainer to tag.
 
 ## Done checklist
 
-- [ ] 校验链完整未弱化
-- [ ] 假 IdP 覆盖新行为
-- [ ] CHANGELOG / example 已同步；已提醒打 tag
+- [ ] The verification chain is complete and has not been weakened
+- [ ] The fake IdP covers the new behaviour
+- [ ] CHANGELOG and examples are in step, and a tag has been requested

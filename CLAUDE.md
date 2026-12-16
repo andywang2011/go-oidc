@@ -1,43 +1,49 @@
-# go-oidc AI 开发上下文
+# go-oidc AI development context
 
-> 单一事实源（中文）。`AGENTS.md` 是指向本文件的符号链接。
-> 下列文件在上游 monorepo 里，不随本仓库发布：仓库总规则（monorepo 根 `AGENTS.md`）、建库/发布规范（`docs/GO_LIBS.md`）、职责索引（`GO_MODULES.md`）。
+> Single source of truth. `AGENTS.md` is a symlink to this file.
+> These files live in the upstream monorepo and are not published with this
+> repository: the repository-wide rules (monorepo root `AGENTS.md`), the library
+> authoring and release standard (`docs/GO_LIBS.md`), and the module index
+> (`GO_MODULES.md`).
 
-## 定位
+## Scope
 
-- 独立 module `github.com/andywang2011/go-oidc`：通用 OpenID Connect 授权码客户端。
-- 依赖 go-httplib（默认出站客户端为 SSRF 安全客户端，可用 `Config.HTTPClient` 注入替换）。版本以 `git tag` / CHANGELOG 为准。
+- Standalone module `github.com/andywang2011/go-oidc`: a general OpenID Connect authorization-code client.
+- Depends on go-httplib; the default outbound client is the SSRF-safe one, replaceable by injecting `Config.HTTPClient`. `git tag` and the CHANGELOG are authoritative for versions.
 
 ## Commands
 
 ```bash
 go build ./... && go test ./...
 go doc .
+go doc ./provider
 ```
 
-## API 概览（详见 doc.go / README）
+## API overview (see doc.go / README for detail)
 
-| 入口 | 说明 |
+| Entry point | Notes |
 |---|---|
-| `NewClient(cfg) (Client, error)` | 通用 OIDC（Discovery + JWKS） |
-| `NewGoogle / NewOkta / NewMicrosoft / NewApple(cfg)` | 提供商 preset（presets.go） |
-| `NewAppleClientSecretGenerator(params[, signer])` | Apple ES256 `client_secret` 生成（可注入 signer） |
-| `pkce.go` / `exchange.go` / `verify.go` / `jwks.go` / `httpdoer.go` | PKCE(S256)、token 交换、ID Token 校验、HTTP 注入点 |
+| `NewClient(cfg) (Client, error)` | Generic OIDC (discovery plus JWKS) |
+| `NewGoogle` / `NewOkta` / `NewMicrosoft` / `NewApple(cfg)` | Provider presets (`presets.go`) |
+| `NewAppleClientSecretGenerator(params[, signer])` | Apple ES256 `client_secret` generation, with an injectable signer |
+| `pkce.go` / `exchange.go` / `verify.go` / `jwks.go` / `httpdoer.go` | PKCE (S256), token exchange, ID Token verification, and the HTTP injection point |
 
-## 设计约束（doc.go 为事实源）
+Subpackage `provider/`: the unified external-login Provider port, `Registry` and `RegistryRuntime`, adapters for Google, Apple, Microsoft, GitHub, Facebook, X, Weibo, WeChat, WeCom and the WeChat mini program, plus `oidcgeneric` and `defaults`. This is the larger half of the API surface — read its `doc.go` before changing anything there.
 
-- 授权码 + PKCE；ID Token 必须经 JWKS 验签 + iss/aud/azp/sub/exp/nonce 校验（安全语义，弱化即漏洞）。
-- discovery 的各端点与 issuer 必须 https（仅回环可 http）；JWKS 的 RSA 密钥 ≥2048 位；不可用的 JWK 跳过而不是整体失败。
-- HTTP doer 可注入 → httptest 单测；无 viper / 不读环境变量 / 无 `Fatal` / 无单例。
-- 不映射调用方业务错误码（绑定/会话归 demo）。
+## Design constraints (doc.go is the source of truth)
 
-## 改库规则
+- Authorization code plus PKCE. An ID Token must be verified against JWKS and checked for `iss`, `aud`, `azp`, `sub`, `exp` and `nonce`. These are security semantics: weakening any of them is a vulnerability.
+- Every discovery endpoint and the issuer must be https (http only for loopback). RSA keys in the JWKS must be at least 2048 bits. An unusable JWK is skipped rather than failing the whole set.
+- The HTTP doer is injectable, which is what makes httptest unit tests possible. No viper, no environment reads, no `Fatal`, no singletons.
+- The library does not map the caller's business error codes; binding and sessions belong to demo.
 
-- `Client` 接口 / 校验语义变更 = 破坏性 → CHANGELOG + major；行为变更 → CHANGELOG + 提醒人打 tag。
-- 不碰应用侧 go.mod、不加 replace。
-- 测试：httptest 假 IdP 覆盖 discovery/JWKS 轮换/PKCE 校验失败/坏 token。
-- README 仅四段；Quick start 与 `example_test.go` 逐字一致；导出标识符英文 godoc。
+## Rules for changing this library
 
-## 文档索引
+- A change to the `Client` interface or to verification semantics is breaking → CHANGELOG plus a major version. A behaviour change → CHANGELOG, then ask the maintainer to tag.
+- Do not touch the application side's `go.mod` and do not add a `replace`.
+- Tests: an httptest fake IdP covering discovery, JWKS rotation, PKCE verification failure and a malformed token.
+- The README has exactly four sections; the Quick start stays word for word identical to `example_test.go`. Every exported identifier carries English godoc.
+
+## Document index
 
 [doc.go](doc.go) · [README.md](README.md) · [CHANGELOG.md](CHANGELOG.md) · example_test.go · `docs/GO_LIBS.md`

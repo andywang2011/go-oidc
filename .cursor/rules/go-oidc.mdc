@@ -6,7 +6,7 @@ globs:
 
 # go-oidc
 
-Source of truth: [CLAUDE.md](../../CLAUDE.md). General standard: `docs/GO_LIBS.md`.
+Source of truth: [CLAUDE.md](../../CLAUDE.md). Contributor rules: [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 - Entry points: `NewClient`, the `NewGoogle` / `NewOkta` / `NewMicrosoft` / `NewApple` presets, and `NewAppleClientSecretGenerator`. The `provider/` subpackage holds the external-login Provider port, the Registry and the per-vendor adapters.
 - Security contract: JWKS signature verification plus `iss`, `aud`, `exp` and `nonce` checks, with PKCE S256 by default. Weakening any of it is a vulnerability; a change goes through a major version and human review.

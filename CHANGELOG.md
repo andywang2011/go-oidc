@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-25
+
 ### Fixed
 
 - Sign in with Apple, native code: the code is now redeemed as the bundle id it was issued to, without `redirect_uri`. Before, the Services ID was sent and Apple refused it. The client comes from the audience of the verified `id_token`; a code without `id_token` works only with at most one bundle id. The code and the `id_token` must belong to the same user.

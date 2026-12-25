@@ -23,9 +23,9 @@ func (f *fakeAppleVerifier) VerifyIDToken(_ context.Context, raw, _ string) (*oi
 	return f.claims, nil
 }
 
-type fakeAppleSecret struct{ err error }
-
-func (f fakeAppleSecret) ClientSecret(context.Context) (string, error) { return "client-secret", f.err }
+func fakeAppleSecret(_ context.Context, clientID string) (string, error) {
+	return "secret-of-" + clientID, nil
+}
 
 // newAppleTestProvider builds an appleProvider backed by fake verifiers and a
 // fake Apple token/revoke endpoint.
@@ -45,9 +45,13 @@ func newAppleTestProvider(t *testing.T, verifiers []appleIDVerifier) (*appleProv
 	})
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
+	audiences := make([]appleAudience, 0, len(verifiers))
+	for i, v := range verifiers {
+		audiences = append(audiences, appleAudience{clientID: []string{"svc-id", "bundle-a", "bundle-b"}[i], verifier: v})
+	}
 	p := &appleProvider{
-		verifiers:      verifiers,
-		secret:         fakeAppleSecret{},
+		audiences:      audiences,
+		secret:         fakeAppleSecret,
 		doer:           srv.Client(),
 		clientID:       "svc-id",
 		redirectURI:    "https://app/cb",
@@ -157,7 +161,7 @@ func TestAppleNativeCodeCapturesRefreshToken(t *testing.T) {
 }
 
 func TestAppleRevoke(t *testing.T) {
-	p, _ := newAppleTestProvider(t, nil)
+	p, _ := newAppleTestProvider(t, []appleIDVerifier{&fakeAppleVerifier{}})
 	if err := p.Revoke(context.Background(), "apple-rt"); err != nil {
 		t.Fatalf("revoke: %v", err)
 	}

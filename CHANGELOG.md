@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Sign in with Apple, native code: the code is now redeemed as the bundle id it was issued to, without `redirect_uri`. Before, the Services ID was sent and Apple refused it. The client comes from the audience of the verified `id_token`; a code without `id_token` works only with at most one bundle id. The code and the `id_token` must belong to the same user.
+- Sign in with Apple, web: `Exchange` returns the refresh token in `Profile.Credentials`. It was dropped, so the grant could not be revoked when an account was deleted. **Behaviour change:** store it encrypted, or ignore it.
+- `AppleRevoker.Revoke` works for tokens of native apps: it asks as the Services ID and as every bundle id, because a token does not say which client it belongs to.
+
 ## [0.7.2] - 2026-12-16
 
 ### Documentation

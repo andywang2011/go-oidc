@@ -27,7 +27,7 @@ func httpJSON(doer Doer, req *http.Request, out any) (map[string]any, error) {
 		return nil, redactTransportError(err)
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, fmt.Errorf("provider: http status %d host %s", resp.StatusCode, req.URL.Host)
+		return nil, &httpStatusError{status: resp.StatusCode, host: req.URL.Host}
 	}
 	raw := map[string]any{}
 	_ = json.Unmarshal(body, &raw)
@@ -66,6 +66,16 @@ func postFormJSON(ctx context.Context, doer Doer, rawURL string, form url.Values
 		}
 	}
 	return httpJSON(doer, req, out)
+}
+
+// httpStatusError reports a response outside the 2xx range.
+type httpStatusError struct {
+	status int
+	host   string
+}
+
+func (e *httpStatusError) Error() string {
+	return fmt.Sprintf("provider: http status %d host %s", e.status, e.host)
 }
 
 // redactTransportError drops url.Error.URL so an app secret in the query cannot

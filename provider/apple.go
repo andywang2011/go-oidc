@@ -3,6 +3,9 @@ package provider
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
 	"net/url"
 	"strings"
 
@@ -24,7 +27,8 @@ const (
 // AppleRevoker revokes a stored Apple refresh token. The appleProvider satisfies
 // it so the service layer can revoke tokens on account deletion or unbind.
 type AppleRevoker interface {
-	// Revoke invalidates the given Apple refresh token.
+	// Revoke invalidates the given Apple refresh token, whether it was issued to
+	// the web Services ID or to one of the native bundle ids.
 	Revoke(ctx context.Context, refreshToken string) error
 }
 
@@ -33,27 +37,34 @@ type appleIDVerifier interface {
 	VerifyIDToken(ctx context.Context, raw, nonce string) (*oidc.Claims, error)
 }
 
-// appleWebClient builds the web authorization URL and redeems the web code.
-type appleWebClient interface {
-	AuthURL(ctx context.Context, state, nonce, codeChallenge string) (string, error)
-	Exchange(ctx context.Context, code, codeVerifier string) (idToken, accessToken string, err error)
+// appleAudience is one client id of ours with the verifier for its id_tokens.
+type appleAudience struct {
+	clientID string
+	verifier appleIDVerifier
 }
 
-// appleSecretProvider supplies the ES256 client_secret JWT for token/revoke calls.
-type appleSecretProvider interface {
-	ClientSecret(ctx context.Context) (string, error)
+// appleWebClient builds the web authorization URL.
+type appleWebClient interface {
+	AuthURL(ctx context.Context, state, nonce, codeChallenge string) (string, error)
 }
+
+// appleSecretFunc signs the ES256 client_secret JWT for token/revoke calls. Its
+// subject must be the client id that the same request sends.
+type appleSecretFunc func(ctx context.Context, clientID string) (string, error)
 
 // appleProvider implements Sign in with Apple with native parity:
 //   - multi-audience id_token validation (Services ID + native bundle ids);
 //   - first-login name recovery from the form_post "user" JSON payload;
 //   - private-relay email detection (EmailVerified=false to force explicit merge);
-//   - native authorization_code exchange that captures the Apple refresh_token;
+//   - web and native code exchange that captures the Apple refresh_token;
 //   - refresh-token revocation via the AppleRevoker interface.
+//
+// Apple binds codes and refresh tokens to the client they were issued to: the
+// bundle id for a native app, the Services ID for the web.
 type appleProvider struct {
 	web            appleWebClient
-	verifiers      []appleIDVerifier
-	secret         appleSecretProvider
+	audiences      []appleAudience // the Services ID first, then the bundle ids
+	secret         appleSecretFunc
 	doer           Doer
 	clientID       string
 	redirectURI    string
@@ -72,36 +83,40 @@ func NewApple(cfg AppleConfig) Provider {
 	if !cfg.Valid() {
 		return nil
 	}
-	gen := oidc.NewAppleClientSecretGenerator(oidc.AppleClientSecretParams{
-		TeamID:        cfg.TeamID,
-		ClientID:      cfg.ClientID,
-		KeyID:         cfg.KeyID,
-		PrivateKeyPEM: []byte(cfg.PrivateKey),
-	})
+	generator := func(clientID string) *oidc.AppleClientSecretGenerator {
+		return oidc.NewAppleClientSecretGenerator(oidc.AppleClientSecretParams{
+			TeamID:        cfg.TeamID,
+			ClientID:      clientID,
+			KeyID:         cfg.KeyID,
+			PrivateKeyPEM: []byte(cfg.PrivateKey),
+		})
+	}
 	web, err := oidc.NewApple(oidc.Config{
 		ClientID:             cfg.ClientID,
 		RedirectURI:          cfg.Callback,
-		ClientSecretProvider: gen,
+		ClientSecretProvider: generator(cfg.ClientID),
 	})
 	if err != nil {
 		return nil
 	}
-	verifiers := make([]appleIDVerifier, 0, len(cfg.AudienceIDs()))
+	audiences := make([]appleAudience, 0, len(cfg.AudienceIDs()))
 	for _, aud := range cfg.AudienceIDs() {
 		c, err := oidc.NewApple(oidc.Config{
 			ClientID:             aud,
 			RedirectURI:          cfg.Callback,
-			ClientSecretProvider: gen,
+			ClientSecretProvider: generator(aud),
 		})
 		if err != nil {
 			return nil
 		}
-		verifiers = append(verifiers, c)
+		audiences = append(audiences, appleAudience{clientID: aud, verifier: c})
 	}
 	return &appleProvider{
-		web:            web,
-		verifiers:      verifiers,
-		secret:         gen,
+		web:       web,
+		audiences: audiences,
+		secret: func(ctx context.Context, clientID string) (string, error) {
+			return generator(clientID).ClientSecret(ctx)
+		},
 		clientID:       cfg.ClientID,
 		redirectURI:    cfg.Callback,
 		tokenEndpoint:  appleTokenEndpoint,
@@ -117,60 +132,93 @@ func (p *appleProvider) AuthURL(ctx context.Context, ap AuthParams) (string, err
 	return p.web.AuthURL(ctx, ap.State, ap.Nonce, ap.CodeChallenge)
 }
 
-// Exchange redeems the web code, verifies the id_token, and builds a profile.
+// Exchange redeems the web code, verifies the id_token, and builds a profile
+// whose Credentials carry the refresh token.
 func (p *appleProvider) Exchange(ctx context.Context, code string, ep ExchangeParams) (*Profile, error) {
-	idToken, _, err := p.web.Exchange(ctx, code, ep.CodeVerifier)
+	tok, err := p.exchangeCode(ctx, p.clientID, code, ep.CodeVerifier)
 	if err != nil {
 		return nil, err
 	}
-	claims, err := p.verifyAny(ctx, idToken, ep.Nonce)
+	claims, _, err := p.verifyAny(ctx, tok.IDToken, ep.Nonce)
 	if err != nil {
 		return nil, err
 	}
-	return p.profile(claims, "", ""), nil
+	return p.profile(claims, "", tok.RefreshToken), nil
 }
 
-// VerifyNative handles native sign-in. When an authorization_code is present it
-// is exchanged at the token endpoint to capture the refresh_token; otherwise the
-// supplied id_token is verified directly. The first-login UserJSON (Apple form
-// "user" field) supplies the display name on the initial authorization only.
+// VerifyNative handles native sign-in. With an authorization_code it also
+// captures the refresh_token, which Revoke needs when the account is deleted.
+// Send the id_token along with the code: its audience says which app the code
+// belongs to, which is required when several bundle ids are configured. The
+// first-login UserJSON (Apple form "user" field) supplies the display name on
+// the initial authorization only.
 func (p *appleProvider) VerifyNative(ctx context.Context, in NativeInput) (*Profile, error) {
-	idToken := in.IDToken
-	refreshToken := ""
-	if in.Code != "" {
-		tok, err := p.exchangeCode(ctx, in.Code)
-		if err != nil {
-			return nil, err
-		}
-		if tok.IDToken != "" {
-			idToken = tok.IDToken
-		}
-		refreshToken = tok.RefreshToken
-	}
-	if idToken == "" {
+	if in.IDToken == "" && in.Code == "" {
 		return nil, ErrNotImplemented
 	}
-	claims, err := p.verifyAny(ctx, idToken, in.Nonce)
+	var claims *oidc.Claims
+	var clientID string
+	var err error
+	if in.IDToken != "" {
+		// Verified before the exchange, so a forged token never costs a call to Apple.
+		claims, clientID, err = p.verifyAny(ctx, in.IDToken, in.Nonce)
+	} else {
+		clientID, err = p.nativeClientID()
+	}
 	if err != nil {
 		return nil, err
 	}
-	return p.profile(claims, in.UserJSON, refreshToken), nil
+	if in.Code == "" {
+		return p.profile(claims, in.UserJSON, ""), nil
+	}
+
+	tok, err := p.exchangeCode(ctx, clientID, in.Code, "")
+	if err != nil {
+		return nil, err
+	}
+	exchanged, _, err := p.verifyAny(ctx, tok.IDToken, in.Nonce)
+	if err != nil {
+		return nil, err
+	}
+	if claims != nil && claims.Sub != exchanged.Sub {
+		return nil, fmt.Errorf("%w: apple code and id_token belong to different users", ErrTokenExchange)
+	}
+	return p.profile(exchanged, in.UserJSON, tok.RefreshToken), nil
 }
 
-// verifyAny accepts the id_token if any configured audience validates it.
-func (p *appleProvider) verifyAny(ctx context.Context, idToken, nonce string) (*oidc.Claims, error) {
+// nativeClientID picks the client of a native code that came without id_token.
+func (p *appleProvider) nativeClientID() (string, error) {
+	var bundles []string
+	for _, a := range p.audiences {
+		if a.clientID != p.clientID {
+			bundles = append(bundles, a.clientID)
+		}
+	}
+	switch len(bundles) {
+	case 0:
+		return p.clientID, nil
+	case 1:
+		return bundles[0], nil
+	default:
+		return "", errors.New("provider: apple native code needs its id_token when several bundle ids are configured")
+	}
+}
+
+// verifyAny accepts the id_token if any configured audience validates it, and
+// returns the client id of that audience.
+func (p *appleProvider) verifyAny(ctx context.Context, idToken, nonce string) (*oidc.Claims, string, error) {
 	var lastErr error
-	for _, v := range p.verifiers {
-		claims, err := v.VerifyIDToken(ctx, idToken, nonce)
+	for _, a := range p.audiences {
+		claims, err := a.verifier.VerifyIDToken(ctx, idToken, nonce)
 		if err == nil {
-			return claims, nil
+			return claims, a.clientID, nil
 		}
 		lastErr = err
 	}
 	if lastErr == nil {
 		lastErr = ErrNotImplemented
 	}
-	return nil, lastErr
+	return nil, "", lastErr
 }
 
 // appleTokens is the subset of the token-endpoint response we consume.
@@ -179,37 +227,72 @@ type appleTokens struct {
 	RefreshToken string `json:"refresh_token"`
 }
 
-// exchangeCode trades a native authorization_code for id_token + refresh_token.
-func (p *appleProvider) exchangeCode(ctx context.Context, code string) (*appleTokens, error) {
-	secret, err := p.secret.ClientSecret(ctx)
+// exchangeCode trades an authorization_code for id_token + refresh_token as the
+// client it was issued to. Apple wants redirect_uri only when the authorization
+// request had one: always on the web, never in a native app.
+func (p *appleProvider) exchangeCode(ctx context.Context, clientID, code, codeVerifier string) (*appleTokens, error) {
+	secret, err := p.secret(ctx, clientID)
 	if err != nil {
 		return nil, err
 	}
 	form := url.Values{
 		"grant_type":    {"authorization_code"},
 		"code":          {code},
-		"client_id":     {p.clientID},
+		"client_id":     {clientID},
 		"client_secret": {secret},
-		"redirect_uri":  {p.redirectURI},
+	}
+	if clientID == p.clientID {
+		form.Set("redirect_uri", p.redirectURI)
+	}
+	if codeVerifier != "" {
+		form.Set("code_verifier", codeVerifier)
 	}
 	var out appleTokens
 	if _, err := postFormJSON(ctx, p.doer, p.tokenEndpoint, form, nil, &out); err != nil {
 		return nil, err
 	}
+	if out.IDToken == "" {
+		return nil, fmt.Errorf("%w: apple returned no id_token", ErrTokenExchange)
+	}
 	return &out, nil
 }
 
 // Revoke invalidates an Apple refresh token at the revoke endpoint.
+//
+// Only the client that got the token can revoke it, and the token does not say
+// which one that was, so every configured client is asked. It succeeds when one
+// of them is accepted and Apple answered all the others. An outage is an error
+// even then, because the client that failed may be the right one. Repeating the
+// call is safe: Apple also accepts a token that is already revoked.
 func (p *appleProvider) Revoke(ctx context.Context, refreshToken string) error {
 	if strings.TrimSpace(refreshToken) == "" {
 		return nil
 	}
-	secret, err := p.secret.ClientSecret(ctx)
+	var refused, failed []error
+	for _, a := range p.audiences {
+		err := p.revokeAs(ctx, a.clientID, refreshToken)
+		var status *httpStatusError
+		switch {
+		case err == nil:
+		case errors.As(err, &status) && (status.status == http.StatusBadRequest || status.status == http.StatusUnauthorized):
+			refused = append(refused, fmt.Errorf("client %s: %w", a.clientID, err))
+		default:
+			failed = append(failed, fmt.Errorf("client %s: %w", a.clientID, err))
+		}
+	}
+	if len(failed) == 0 && len(refused) < len(p.audiences) {
+		return nil
+	}
+	return fmt.Errorf("provider: apple revoke: %w", errors.Join(append(failed, refused...)...))
+}
+
+func (p *appleProvider) revokeAs(ctx context.Context, clientID, refreshToken string) error {
+	secret, err := p.secret(ctx, clientID)
 	if err != nil {
 		return err
 	}
 	form := url.Values{
-		"client_id":       {p.clientID},
+		"client_id":       {clientID},
 		"client_secret":   {secret},
 		"token":           {refreshToken},
 		"token_type_hint": {"refresh_token"},
@@ -281,8 +364,10 @@ func isApplePrivateRelay(email string) bool {
 
 // AppleConfig configures Sign in with Apple.
 type AppleConfig struct {
-	Enabled    bool
-	ClientID   string
+	Enabled bool
+	// ClientID is the Services ID of the web flow.
+	ClientID string
+	// BundleIDs are the native apps. They must be allowed to use the key KeyID.
 	BundleIDs  []string
 	TeamID     string
 	KeyID      string
